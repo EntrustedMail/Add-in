@@ -156,11 +156,30 @@
         el('errorText').textContent = 'Outlook could not save your last change to this message.';
 
         el('turnOff').hidden = !choice && !on;
-        el('options').hidden = !choice;
-        el('rowDays').hidden = el('rowReceipt').hidden = !(choice && choice.portalOptions);
-        el('days').value = wanted.days;
-        el('receipt').checked = wanted.receipt === 'Y';
+        // Always shown, so people know they exist; greyed out when the method cannot use them.
+        setRow('rowDays', 'days', choice && choice.portalOptions);
+        setRow('rowReceipt', 'receipt', choice && choice.portalOptions);
+        setRow('rowNotify', 'notify', choice);
+        el('optionsHint').hidden = !!(choice && choice.portalOptions);
+        el('optionsHint').textContent = choice
+            ? 'Expiration and opened notices work only with ' + portalMethodNames() + '.'
+            : 'Pick a method first, then set these.';
+        el('days').value = choice && !choice.portalOptions ? '' : wanted.days;
+        el('receipt').checked = wanted.receipt === 'Y' && !!(choice && choice.portalOptions);
         el('notify').checked = wanted.notify === 'Y';
+    }
+
+    function setRow(row, control, enabled) {
+        el(control).disabled = !enabled;
+        el(row).className = 'row' + (enabled ? '' : ' disabled');
+    }
+
+    function portalMethodNames() {
+        var names = [], i;
+        for (i = 0; i < config.methods.length; i++) {
+            if (METHODS[config.methods[i]].portalOptions) { names.push(METHODS[config.methods[i]].name); }
+        }
+        return names.join(' and ') || 'other methods';
     }
 
     function setStatus(title, body) {
