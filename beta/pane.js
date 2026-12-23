@@ -1,0 +1,273 @@
+// Message Encryption task pane.
+// The pane's only output is a set of internet headers on the draft; the mail gateway reads them and encrypts.
+// Written in ES5 on purpose: classic Outlook on older Windows builds can load task panes in an old browser engine.
+(function () {
+    'use strict';
+
+    var config = window.ADDIN_CONFIG;
+
+    // Header names and values are the contract with the mail gateways. Do not change them here alone.
+    var METHODS = {
+        portal: {
+            name: 'Secure Portal',
+            text: 'Recipient signs in to read it. The most secure method.',
+            headers: { 'x-encryptmethod': 'secureportal', 'x-encryptplugin': 'yes' },
+            portalOptions: true
+        },
+        easy: {
+            name: 'Easy-Secure',
+            text: 'Recipient opens it with one click, from a unique link.',
+            headers: { 'x-encryptmethod': 'secureportal', 'X-easy-secure': 'Y', 'x-encryptplugin': 'yes' },
+            portalOptions: true
+        },
+        tls: {
+            name: 'TLS Verify',
+            text: 'Recipient reads it in their own inbox. Delivered only over a verified, compliant TLS connection.',
+            headers: { 'x-encryptmethod': 'verifyopportunistic', 'x-em-encrypt': 'yes', 'x-em-verification': 'verify', 'x-encryptplugin': 'yes' },
+            portalOptions: false
+        }
+    };
+    var ALL_HEADERS = ['x-encryptmethod', 'X-easy-secure', 'x-encryptplugin', 'x-em-encrypt', 'x-em-verification',
+        'X-Portalexpire', 'x-em-psk-expire-period', 'x-readreceipt', 'X-Sendernotify', 'X-Twofactor'];
+    var EXPIRY_DAYS = ['1', '2', '3', '4', '5', '6', '7', '10', '15', '20', '25', '30', '45', '60', '90', '120', '180'];
+    var TIMEOUT_MS = 15000;
+
+    // wanted: what the person picked. saved: what is really on the draft.
+    // receipt and notify are '' (never touched, no header), 'Y' or 'N'.
+    var wanted = emptyState();
+    var saved = emptyState();
+    var busy = false;
+    var changedWhileBusy = false;
+    var failed = false;
+
+    function emptyState() { return { method: '', days: '', receipt: '', notify: '' }; }
+    function copy(s) { return { method: s.method, days: s.days, receipt: s.receipt, notify: s.notify }; }
+    function el(id) { return document.getElementById(id); }
+
+    function headersFor(s) {
+        var out = {}, method = METHODS[s.method], key;
+        if (!method) { return out; }
+        for (key in method.headers) { out[key] = method.headers[key]; }
+        if (method.portalOptions && s.days) {
+            out['X-Portalexpire'] = s.days;
+            out['x-em-psk-expire-period'] = s.days;
+        }
+        if (method.portalOptions && s.receipt) { out['x-readreceipt'] = s.receipt; }
+        if (s.notify) { out['X-Sendernotify'] = s.notify; }
+        return out;
+    }
+
+    function lowerKeys(headers) {
+        var out = {}, key;
+        for (key in headers) { out[key.toLowerCase()] = String(headers[key]).replace(/^\s+|\s+$/g, ''); }
+        return out;
+    }
+
+    function stateFrom(headers) {
+        var h = lowerKeys(headers), s = emptyState();
+        if (h['x-encryptmethod'] === 'verifyopportunistic') { s.method = 'tls'; }
+        else if (h['x-encryptmethod'] === 'secureportal') { s.method = h['x-easy-secure'] === 'Y' ? 'easy' : 'portal'; }
+        s.days = h['x-portalexpire'] || '';
+        s.receipt = h['x-readreceipt'] || '';
+        s.notify = h['x-sendernotify'] || '';
+        return s;
+    }
+
+    function sameHeaders(expected, actual) {
+        var a = lowerKeys(expected), b = lowerKeys(actual), i, name;
+        for (i = 0; i < ALL_HEADERS.length; i++) {
+            name = ALL_HEADERS[i].toLowerCase();
+            if ((a[name] || '') !== (b[name] || '')) { return false; }
+        }
+        return true;
+    }
+
+    // Calls Outlook and always answers once, even if Outlook never does. done(ok, value)
+    function outlook(action, argument, done) {
+        var answered = false;
+        function finish(ok, value) {
+            if (answered) { return; }
+            answered = true;
+            clearTimeout(timer);
+            done(ok, value);
+        }
+        var timer = setTimeout(function () { finish(false); }, TIMEOUT_MS);
+        try {
+            Office.context.mailbox.item.internetHeaders[action](argument, function (result) {
+                finish(result.status === Office.AsyncResultStatus.Succeeded, result.value);
+            });
+        } catch (e) {
+            finish(false);
+        }
+    }
+
+    // Clear, write, then read back. The pane says "on" only for what the read-back shows.
+    function save() {
+        if (busy) { changedWhileBusy = true; render(); return; }
+        busy = true;
+        changedWhileBusy = false;
+        failed = false;
+        render();
+
+        var target = headersFor(wanted);
+        outlook('removeAsync', ALL_HEADERS, function (removed) {
+            if (!removed) { readBack(target, false); return; }
+            if (!target['x-encryptmethod']) { readBack(target, true); return; }
+            outlook('setAsync', target, function (written) { readBack(target, written); });
+        });
+    }
+
+    function readBack(target, ok) {
+        outlook('getAsync', ALL_HEADERS, function (read, headers) {
+            busy = false;
+            if (changedWhileBusy) { save(); return; }
+            saved = read ? stateFrom(headers) : null;
+            failed = !ok || !read || !sameHeaders(target, headers);
+            render();
+        });
+    }
+
+    function render() {
+        var on = !!(saved && saved.method);
+        var choice = METHODS[wanted.method];
+        var key, input, i;
+        var status = el('status');
+
+        for (i = 0; i < config.methods.length; i++) {
+            key = config.methods[i];
+            input = el('m-' + key);
+            input.checked = wanted.method === key;
+            input.parentNode.className = 'method' + (input.checked ? ' selected' : '');
+        }
+
+        status.className = 'status ' + (on && !busy && !failed ? 'on' : 'off');
+        if (busy) {
+            setStatus(choice ? 'Turning on encryption\u2026' : 'Turning off encryption\u2026', 'Wait a moment before you send.');
+        } else if (failed) {
+            setStatus('Check before you send', !saved ? 'Outlook did not say whether encryption is on.'
+                : on ? 'This draft is still set to ' + METHODS[saved.method].name + '.' : 'Encryption is not on for this message.');
+        } else if (on) {
+            setStatus('Encryption is on', 'Sending by ' + METHODS[saved.method].name + '.');
+        } else {
+            setStatus('No encryption selected', 'Pick a method to turn it on.');
+        }
+
+        el('error').hidden = !failed;
+        el('errorText').textContent = 'Outlook could not save your last change to this message.';
+
+        el('turnOff').hidden = !choice && !on;
+        // Always shown, so people know they exist; greyed out when the method cannot use them.
+        setRow('rowDays', 'days', choice && choice.portalOptions);
+        setRow('rowReceipt', 'receipt', choice && choice.portalOptions);
+        setRow('rowNotify', 'notify', choice);
+        el('optionsHint').hidden = !!(choice && choice.portalOptions);
+        el('optionsHint').textContent = choice
+            ? 'Expiration and opened notices work only with ' + portalMethodNames() + '.'
+            : 'Pick a method first, then set these.';
+        el('days').value = choice && !choice.portalOptions ? '' : wanted.days;
+        el('receipt').checked = wanted.receipt === 'Y' && !!(choice && choice.portalOptions);
+        el('notify').checked = wanted.notify === 'Y';
+    }
+
+    function setRow(row, control, enabled) {
+        el(control).disabled = !enabled;
+        el(row).className = 'row' + (enabled ? '' : ' disabled');
+    }
+
+    function portalMethodNames() {
+        var names = [], i;
+        for (i = 0; i < config.methods.length; i++) {
+            if (METHODS[config.methods[i]].portalOptions) { names.push(METHODS[config.methods[i]].name); }
+        }
+        return names.join(' and ') || 'other methods';
+    }
+
+    function setStatus(title, body) {
+        el('statusTitle').textContent = title;
+        el('statusBody').textContent = body;
+    }
+
+    function addOption(value, text) {
+        var o = document.createElement('option');
+        o.value = value;
+        o.textContent = text;
+        el('days').appendChild(o);
+    }
+
+    function addMethod(key) {
+        var label = document.createElement('label');
+        var input = document.createElement('input');
+        var text = document.createElement('span');
+        var name = document.createElement('strong');
+        var about = document.createElement('span');
+        label.className = 'method';
+        input.type = 'radio';
+        input.name = 'method';
+        input.id = 'm-' + key;
+        text.className = 'method-text';
+        name.textContent = METHODS[key].name;
+        about.textContent = METHODS[key].text;
+        text.appendChild(name);
+        text.appendChild(about);
+        label.appendChild(input);
+        label.appendChild(text);
+        input.onchange = function () { wanted.method = key; save(); };
+        el('methods').appendChild(label);
+    }
+
+    function build() {
+        var i;
+        for (i = 0; i < config.methods.length; i++) { addMethod(config.methods[i]); }
+        addOption('', 'Portal default');
+        for (i = 0; i < EXPIRY_DAYS.length; i++) {
+            addOption(EXPIRY_DAYS[i], 'After ' + EXPIRY_DAYS[i] + (EXPIRY_DAYS[i] === '1' ? ' day' : ' days'));
+        }
+        el('days').onchange = function () { wanted.days = this.value; save(); };
+        el('receipt').onchange = function () { wanted.receipt = this.checked ? 'Y' : 'N'; save(); };
+        el('notify').onchange = function () { wanted.notify = this.checked ? 'Y' : 'N'; save(); };
+        el('retry').onclick = save;
+        el('turnOff').onclick = function () { wanted = emptyState(); save(); };
+    }
+
+    // Follow Outlook's own theme, not the computer's.
+    function applyTheme() {
+        var theme = Office.context.officeTheme;
+        var match = theme && /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(theme.bodyBackgroundColor || '');
+        if (match && parseInt(match[1], 16) + parseInt(match[2], 16) + parseInt(match[3], 16) < 384) {
+            document.body.className = 'dark';
+        }
+    }
+
+    function stop(message) {
+        el('notice').textContent = message;
+        el('notice').hidden = false;
+    }
+
+    function start() {
+        var mailbox = Office.context && Office.context.mailbox;
+        var headers = mailbox && mailbox.item && mailbox.item.internetHeaders;
+        if (!mailbox) { stop('Open this from the ribbon of a new message in Outlook.'); return; }
+        if (!Office.context.requirements.isSetSupported('Mailbox', '1.8')) {
+            stop('This version of Outlook cannot run the add-in, so it cannot encrypt this message. Update Outlook, or use Outlook on the web.');
+            return;
+        }
+        if (!headers || !headers.setAsync) { stop('Start a new message, a reply or a forward to use encryption.'); return; }
+
+        applyTheme();
+        build();
+        // The draft may already carry a choice from earlier. Show that, not a blank form.
+        outlook('getAsync', ALL_HEADERS, function (ok, found) {
+            if (!ok) { stop('Outlook did not answer, so encryption is not set. Close this pane and open it again.'); return; }
+            saved = stateFrom(found);
+            wanted = copy(saved);
+            el('notice').hidden = true;
+            el('app').hidden = false;
+            render();
+        });
+    }
+
+    el('brand').textContent = config.brand;
+    el('help').href = config.helpUrl;
+    if (window.Office) { Office.onReady(start); }
+    else { stop('Outlook could not load the add-in. Check your connection, then close this pane and open it again.'); }
+}());
