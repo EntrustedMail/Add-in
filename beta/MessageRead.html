@@ -5,12 +5,12 @@
     <meta http-equiv="X-UA-Compatible" content="IE=Edge" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>EntrustedMail Encryption</title>
-    <link rel="stylesheet" href="pane.css?v=3.2.0" />
+    <link rel="stylesheet" href="pane.css?v=3.3.0" />
     <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
 </head>
 <body>
     <header class="top">
-        <img src="Icon80.png?v=3.2.0" width="28" height="28" alt="" />
+        <img src="Icon80.png?v=3.3.0" width="28" height="28" alt="" />
         <span class="brand" id="brand"></span>
         <a class="help" id="help" target="_blank" rel="noopener">Help</a>
     </header>
@@ -40,7 +40,7 @@
             <legend>How should the recipient get it?</legend>
             <div id="methods"></div>
         </fieldset>
-        <button type="button" class="turn-off" id="turnOff" hidden>Turn off encryption</button>
+        <button type="button" class="link" id="turnOff" hidden>Turn off encryption</button>
 
         <section class="options" id="options">
             <h2>Options</h2>
@@ -57,12 +57,21 @@
                 <span>Confirm it was encrypted</span>
                 <input type="checkbox" class="switch" id="notify" />
             </label>
+            <div class="defaults" id="defaults">
+                <p class="hint" id="defaultsText"></p>
+                <button type="button" class="link" id="saveDefault">Save as my default</button>
+                <button type="button" class="link" id="clearDefault">Remove my default</button>
+            </div>
+            <label class="row" id="rowPrompt" hidden>
+                <span>Ask me before I send outside my company without encryption</span>
+                <input type="checkbox" class="switch" id="prompt" />
+            </label>
         </section>
     </main>
 
     <p class="notice" id="notice">Loading&hellip;</p>
 
-    <script src="config.js?v=3.2.0"></script>
-    <script src="pane.js?v=3.2.0"></script>
+    <script src="config.js?v=3.3.0"></script>
+    <script src="pane.js?v=3.3.0"></script>
 </body>
 </html>
