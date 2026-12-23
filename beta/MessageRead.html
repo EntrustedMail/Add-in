@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=Edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Message Encryption</title>
+    <link rel="stylesheet" href="pane.css?v=3.0.0" />
+    <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+</head>
+<body>
+    <header class="top">
+        <img src="Icon32.png" width="24" height="24" alt="" />
+        <span class="brand" id="brand"></span>
+        <a class="help" id="help" target="_blank" rel="noopener">Help</a>
+    </header>
+
+    <main id="app" hidden>
+        <section class="status off" id="status" role="status" aria-live="polite">
+            <span class="status-icon" aria-hidden="true">
+                <svg class="i-on" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
+                <svg class="i-off" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 7.6-1.7" /></svg>
+            </span>
+            <span class="status-text">
+                <strong id="statusTitle"></strong>
+                <span id="statusBody"></span>
+            </span>
+        </section>
+        <div class="error" id="error" role="alert" hidden>
+            <span id="errorText"></span>
+            <button type="button" id="retry">Try again</button>
+        </div>
+
+        <fieldset class="methods">
+            <legend>How should the recipient get it?</legend>
+            <div id="methods"></div>
+        </fieldset>
+        <button type="button" class="turn-off" id="turnOff" hidden>Turn off encryption</button>
+
+        <section class="options" id="options">
+            <h2>Options</h2>
+            <p class="hint" id="optionsHint"></p>
+            <div class="row" id="rowDays">
+                <label for="days">Message expires</label>
+                <select id="days"></select>
+            </div>
+            <label class="row" id="rowReceipt">
+                <span>Tell me when it's opened</span>
+                <input type="checkbox" class="switch" id="receipt" />
+            </label>
+            <label class="row" id="rowNotify">
+                <span>Confirm it was encrypted</span>
+                <input type="checkbox" class="switch" id="notify" />
+            </label>
+        </section>
+    </main>
+
+    <p class="notice" id="notice">Loading&hellip;</p>
+
+    <script src="config.js?v=3.0.0"></script>
+    <script src="pane.js?v=3.0.0"></script>
+</body>
+</html>
