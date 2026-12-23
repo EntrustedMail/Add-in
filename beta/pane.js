@@ -238,6 +238,18 @@
         }
     }
 
+    // Shown until the person presses "Got it". Kept in their mailbox, so once is enough on every computer.
+    function showUpgradeNotice() {
+        var settings = Office.context.roamingSettings;
+        if (!config.upgradeNotice || !settings || settings.get('upgradeNotice') === config.upgradeNotice) { return; }
+        el('upgrade').hidden = false;
+        el('upgradeOk').onclick = function () {
+            el('upgrade').hidden = true;
+            settings.set('upgradeNotice', config.upgradeNotice);
+            settings.saveAsync(function () { });
+        };
+    }
+
     function stop(message) {
         el('notice').textContent = message;
         el('notice').hidden = false;
@@ -263,6 +275,7 @@
             el('notice').hidden = true;
             el('app').hidden = false;
             render();
+            showUpgradeNotice();
         });
     }
 

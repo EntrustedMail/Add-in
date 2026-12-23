@@ -11,6 +11,11 @@ button, select, input { font: inherit; color: inherit; }
 a { color: #1d5a9c; }
 .help { flex: none; }
 
+.upgrade { margin-bottom: 14px; padding: 12px; border: 1px solid #1d5a9c; border-radius: 6px; background: #eaf2fa; }
+.upgrade h2 { margin: 0 0 4px; font-size: 15px; }
+.upgrade p { margin: 0 0 10px; }
+.upgrade button { padding: 6px 16px; border: 0; border-radius: 4px; background: #1d5a9c; color: #fff; font-weight: 600; cursor: pointer; }
+
 .status { display: flex; align-items: center; padding: 12px; border-radius: 6px; background: #f1f4f3; }
 .status-icon { flex: none; width: 36px; height: 36px; margin-right: 12px; padding: 7px; border-radius: 50%; background: #dbe2df; color: #46534f; }
 .status-icon svg { display: block; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -64,6 +69,7 @@ label.row { cursor: pointer; }
 .dark, .dark .row select, .dark .error button { background: #1f2423; color: #eef3f1; }
 .dark .top, .dark .options { border-color: #3a4341; }
 .dark a, .dark .turn-off { color: #7db8e8; }
+.dark .upgrade { border-color: #7db8e8; background: #1b3247; }
 .dark .status { background: #2b3230; }
 .dark .status-icon { background: #3d4744; color: #dbe5e1; }
 .dark .status.on { background: #1d5a9c; }
