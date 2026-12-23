@@ -6,6 +6,8 @@ function onMessageSendHandler(event) {
     'use strict';
     var item = Office.context.mailbox.item;
     var finished = false;
+    var recipients = [];
+    var waiting = 4;
     // Outlook complains to the person after 5 seconds, so give up before that.
     var timer = setTimeout(allow, 4000);
 
@@ -24,17 +26,26 @@ function onMessageSendHandler(event) {
     }
     function domain(address) { return String(address || '').split('@').pop().toLowerCase(); }
 
-    function outsiders(recipients) {
+    function outsiders(list) {
         var own = domain(Office.context.mailbox.userProfile.emailAddress);
         var found = [], i, r;
-        for (i = 0; i < recipients.length; i++) {
-            r = recipients[i];
+        for (i = 0; i < list.length; i++) {
+            r = list[i];
             // 'user' and 'distributionList' are people and lists in the sender's own organization.
             if (domain(r.emailAddress) !== own && r.recipientType !== 'user' && r.recipientType !== 'distributionList') {
                 found.push(r.emailAddress || r.displayName);
             }
         }
         return found;
+    }
+
+    function decide(more) {
+        var found;
+        recipients = recipients.concat(more);
+        waiting -= 1;
+        if (waiting > 0) { return; }
+        found = outsiders(recipients);
+        if (found.length) { ask(found); } else { allow(); }
     }
 
     function ask(found) {
@@ -52,21 +63,24 @@ function onMessageSendHandler(event) {
 
     try {
         if (Office.context.roamingSettings.get('sendPrompt') === 'off') { allow(); return; }
+        // Asked all at once, because each question to Outlook takes time. Decides when all four have answered.
         item.internetHeaders.getAsync(['x-encryptmethod'], safely(function (headers) {
             var name;
             for (name in headers) { if (headers[name]) { allow(); return; } }
-            item.to.getAsync(safely(function (to) {
-                item.cc.getAsync(safely(function (cc) {
-                    item.bcc.getAsync(safely(function (bcc) {
-                        var found = outsiders(to.concat(cc, bcc));
-                        if (found.length) { ask(found); } else { allow(); }
-                    }));
-                }));
-            }));
+            decide([]);
         }));
+        item.to.getAsync(safely(decide));
+        item.cc.getAsync(safely(decide));
+        item.bcc.getAsync(safely(decide));
     } catch (e) {
         allow();
     }
 }
 
+// Does nothing by itself. Starting the add-in when a message is opened loads its files, so Send is quicker.
+function onNewMessageComposeHandler(event) {
+    event.completed();
+}
+
 Office.actions.associate('onMessageSendHandler', onMessageSendHandler);
+Office.actions.associate('onNewMessageComposeHandler', onNewMessageComposeHandler);
