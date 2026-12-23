@@ -42,7 +42,7 @@ legend, h2 { margin: 0 0 8px; padding: 0; font-size: 14px; font-weight: 600; }
 .method-text span { color: #52605c; font-size: 13px; }
 .method.selected { border-color: #1d5a9c; background: #eaf2fa; box-shadow: inset 0 0 0 1px #1d5a9c; }
 
-.turn-off { padding: 4px 0; border: 0; background: none; color: #1d5a9c; text-decoration: underline; cursor: pointer; }
+.link { padding: 4px 0; border: 0; background: none; color: #1d5a9c; text-decoration: underline; cursor: pointer; }
 
 .options { margin-top: 18px; padding-top: 16px; border-top: 1px solid #e3e8e6; }
 .row { display: flex; align-items: center; justify-content: space-between; min-height: 40px; }
@@ -50,6 +50,8 @@ label.row { cursor: pointer; }
 .row.disabled { color: #65726e; cursor: default; }
 .row.disabled select, .row.disabled .switch { opacity: .5; cursor: default; }
 .hint { margin: 0 0 4px; color: #52605c; font-size: 13px; }
+.defaults { margin: 6px 0 8px; }
+.defaults .link { margin-right: 14px; }
 .row select { max-width: 60%; padding: 5px 8px; border: 1px solid #83908c; border-radius: 4px; background: #fff; }
 .switch { flex: none; width: 18px; height: 18px; margin: 0 0 0 12px; accent-color: #1d5a9c; }
 @supports (appearance: none) {
@@ -68,7 +70,7 @@ label.row { cursor: pointer; }
 .dark { color-scheme: dark; }
 .dark, .dark .row select, .dark .error button { background: #1f2423; color: #eef3f1; }
 .dark .top, .dark .options { border-color: #3a4341; }
-.dark a, .dark .turn-off { color: #7db8e8; }
+.dark a, .dark .link { color: #7db8e8; }
 .dark .upgrade { border-color: #7db8e8; background: #1b3247; }
 .dark .status { background: #2b3230; }
 .dark .status-icon { background: #3d4744; color: #dbe5e1; }
