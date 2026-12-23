@@ -14,7 +14,7 @@
 	<ProviderName>EntrustedMail</ProviderName>
 	<DefaultLocale>en-US</DefaultLocale>
 	<!-- The display name of your add-in. Used on the store and various places of the Office UI such as the add-ins dialog. -->
-	<DisplayName DefaultValue="Message Encryption" />
+	<DisplayName DefaultValue="EntrustedMail Encryption" />
 	<Description DefaultValue="Message Encryption Add-in"/>
 	<IconUrl DefaultValue="https://add-in.entrustedmail.com/Icon64.png"/>
 	<SupportUrl DefaultValue="https://caredesk.entrustedmail.com" />
@@ -110,9 +110,9 @@
 					<bt:String id="groupLabel" DefaultValue="My Add-in Group"/>
 					<bt:String id="customTabLabel"  DefaultValue="My Add-in Tab"/>
 					<bt:String id="paneReadButtonLabel" DefaultValue="Display all properties"/>
-					<bt:String id="paneComposeButtonLabel" DefaultValue="Message Encryption"/>
+					<bt:String id="paneComposeButtonLabel" DefaultValue="EntrustedMail Encryption"/>
 					<bt:String id="msgComposeGroup" DefaultValue="EntrustedMail"/>
-					<bt:String id="paneComposeSuperTipTitle" DefaultValue="Message Encryption"/>
+					<bt:String id="paneComposeSuperTipTitle" DefaultValue="EntrustedMail Encryption"/>
 				</bt:ShortStrings>
 				<bt:LongStrings>
 					<bt:String id="paneComposeSuperTipDescription" DefaultValue="Encrypt, control, track and audit your secure email."/>
