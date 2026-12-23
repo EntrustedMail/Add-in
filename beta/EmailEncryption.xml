@@ -10,7 +10,7 @@
 	<!-- IMPORTANT! Id must be unique for your add-in, if you reuse this manifest ensure that you change this id to a new GUID. -->
 	<Id>ef0460b7-1865-408a-bbd2-c45bd5016855</Id>
 	<!--Version. Updates from the store only get triggered if there is a version change. -->
-	<Version>2.0.0.0</Version>
+	<Version>3.0.0.0</Version>
 	<ProviderName>EntrustedMail</ProviderName>
 	<DefaultLocale>en-US</DefaultLocale>
 	<!-- The display name of your add-in. Used on the store and various places of the Office UI such as the add-ins dialog. -->
@@ -20,9 +20,7 @@
 	<SupportUrl DefaultValue="https://caredesk.entrustedmail.com" />
 	<!-- Domains that will be allowed when navigating. For example, if you use ShowTaskpane and then have an href link, navigation will only be allowed if the domain is on this list. -->
 	<AppDomains>
-		<AppDomain>AppDomain1</AppDomain>
-		<AppDomain>AppDomain2</AppDomain>
-		<AppDomain>AppDomain3</AppDomain>
+		<AppDomain>https://add-in.entrustedmail.com</AppDomain>
 	</AppDomains>
 	<!--End Basic Settings. -->
 	<Hosts>
@@ -52,12 +50,18 @@
 	<VersionOverrides xmlns="http://schemas.microsoft.com/office/mailappversionoverrides" xsi:type="VersionOverridesV1_0">
 		<VersionOverrides xmlns="http://schemas.microsoft.com/office/mailappversionoverrides/1.1" xsi:type="VersionOverridesV1_1">
 			<Requirements>
-				<bt:Sets DefaultMinVersion="1.3">
+				<bt:Sets DefaultMinVersion="1.12">
 					<bt:Set Name="Mailbox" />
 				</bt:Sets>
 			</Requirements>
 			<Hosts>
 				<Host xsi:type="MailHost">
+					<!-- Classic Outlook on Windows runs the script; every other Outlook loads the page. -->
+					<Runtimes>
+						<Runtime resid="launchPage">
+							<Override type="javascript" resid="launchScript"/>
+						</Runtime>
+					</Runtimes>
 					<DesktopFormFactor>
 						<!-- Location of the Functions that UI-less buttons can trigger (ExecuteFunction Actions). -->
 						<FunctionFile resid="functionFile" />
@@ -89,6 +93,13 @@
 							</OfficeTab>
 						</ExtensionPoint>
 						<!-- Go to http://aka.ms/ExtensionPointsCommands to learn how to add more Extension Points: MessageRead, AppointmentOrganizer, AppointmentAttendee -->
+						<!-- PromptUser: the person can always choose Send Anyway. -->
+						<ExtensionPoint xsi:type="LaunchEvent">
+							<LaunchEvents>
+								<LaunchEvent Type="OnMessageSend" FunctionName="onMessageSendHandler" SendMode="PromptUser"/>
+							</LaunchEvents>
+							<SourceLocation resid="launchPage"/>
+						</ExtensionPoint>
 					</DesktopFormFactor>
 
 
@@ -104,7 +115,9 @@
 				</bt:Images>
 				<bt:Urls>
 					<bt:Url id="functionFile" DefaultValue="https://add-in.entrustedmail.com/beta/FunctionFile.html"/>
-					<bt:Url id="messageComposeTaskPaneUrl"  DefaultValue="https://add-in.entrustedmail.com/beta/MessageRead.html"/>
+					<bt:Url id="messageComposeTaskPaneUrl"  DefaultValue="https://add-in.entrustedmail.com/beta/MessageRead.html?prompt=1"/>
+					<bt:Url id="launchPage" DefaultValue="https://add-in.entrustedmail.com/beta/launchevent.html"/>
+					<bt:Url id="launchScript" DefaultValue="https://add-in.entrustedmail.com/beta/launchevent.js"/>
 				</bt:Urls>
 				<bt:ShortStrings>
 					<bt:String id="groupLabel" DefaultValue="My Add-in Group"/>

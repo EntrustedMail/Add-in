@@ -39,6 +39,8 @@
     var busy = false;
     var changedWhileBusy = false;
     var failed = false;
+    // The person's own starting choices, or null. Kept in their mailbox (roaming settings).
+    var defaults = null;
 
     function emptyState() { return { method: '', days: '', receipt: '', notify: '' }; }
     function copy(s) { return { method: s.method, days: s.days, receipt: s.receipt, notify: s.notify }; }
@@ -167,6 +169,35 @@
         el('days').value = choice && !choice.portalOptions ? '' : wanted.days;
         el('receipt').checked = wanted.receipt === 'Y' && !!(choice && choice.portalOptions);
         el('notify').checked = wanted.notify === 'Y';
+        renderDefaults();
+    }
+
+    function sameState(a, b) {
+        return a.method === b.method && a.days === b.days && a.receipt === b.receipt && a.notify === b.notify;
+    }
+
+    function renderDefaults() {
+        var isDefault = !!defaults && sameState(defaults, wanted);
+        el('defaults').hidden = !Office.context.roamingSettings || !(wanted.method || defaults);
+        el('defaultsText').hidden = !defaults;
+        el('defaultsText').textContent = !defaults ? ''
+            : isDefault ? 'These are your defaults. They are set each time you open this pane on a new message.'
+            : 'Your default is ' + METHODS[defaults.method].name + (defaults.days ? ', expiring after ' + dayCount(defaults.days) : '') + '.';
+        el('saveDefault').hidden = !wanted.method || isDefault;
+        el('clearDefault').hidden = !defaults;
+    }
+
+    function readDefaults() {
+        var settings = Office.context.roamingSettings;
+        var d = settings && settings.get('defaults');
+        if (!d || config.methods.indexOf(d.method) < 0) { return null; }
+        return { method: d.method, days: d.days || '', receipt: d.receipt || '', notify: d.notify || '' };
+    }
+
+    function keepSetting(name, value) {
+        var settings = Office.context.roamingSettings;
+        if (value === null) { settings.remove(name); } else { settings.set(name, value); }
+        settings.saveAsync(function () { });
     }
 
     function setRow(row, control, enabled) {
@@ -186,6 +217,8 @@
         el('statusTitle').textContent = title;
         el('statusBody').textContent = body;
     }
+
+    function dayCount(days) { return days + (days === '1' ? ' day' : ' days'); }
 
     function addOption(value, text) {
         var o = document.createElement('option');
@@ -220,13 +253,21 @@
         for (i = 0; i < config.methods.length; i++) { addMethod(config.methods[i]); }
         addOption('', 'Portal default');
         for (i = 0; i < EXPIRY_DAYS.length; i++) {
-            addOption(EXPIRY_DAYS[i], 'After ' + EXPIRY_DAYS[i] + (EXPIRY_DAYS[i] === '1' ? ' day' : ' days'));
+            addOption(EXPIRY_DAYS[i], 'After ' + dayCount(EXPIRY_DAYS[i]));
         }
         el('days').onchange = function () { wanted.days = this.value; save(); };
         el('receipt').onchange = function () { wanted.receipt = this.checked ? 'Y' : 'N'; save(); };
         el('notify').onchange = function () { wanted.notify = this.checked ? 'Y' : 'N'; save(); };
         el('retry').onclick = save;
         el('turnOff').onclick = function () { wanted = emptyState(); save(); };
+        el('saveDefault').onclick = function () { defaults = copy(wanted); keepSetting('defaults', defaults); render(); };
+        el('clearDefault').onclick = function () { defaults = null; keepSetting('defaults', null); render(); };
+        // Only the version of the add-in that watches Send (launchevent.js) opens the pane with ?prompt=1.
+        if (/[?&]prompt=1/.test(window.location.search) && Office.context.roamingSettings) {
+            el('rowPrompt').hidden = false;
+            el('prompt').checked = Office.context.roamingSettings.get('sendPrompt') !== 'off';
+            el('prompt').onchange = function () { keepSetting('sendPrompt', this.checked ? 'on' : 'off'); };
+        }
     }
 
     // Follow Outlook's own theme, not the computer's.
@@ -245,8 +286,7 @@
         el('upgrade').hidden = false;
         el('upgradeOk').onclick = function () {
             el('upgrade').hidden = true;
-            settings.set('upgradeNotice', config.upgradeNotice);
-            settings.saveAsync(function () { });
+            keepSetting('upgradeNotice', config.upgradeNotice);
         };
     }
 
@@ -274,7 +314,9 @@
             wanted = copy(saved);
             el('notice').hidden = true;
             el('app').hidden = false;
-            render();
+            defaults = readDefaults();
+            if (!saved.method && defaults) { wanted = copy(defaults); save(); }
+            else { render(); }
             showUpgradeNotice();
         });
     }
