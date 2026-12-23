@@ -1,15 +1,19 @@
 // Runs when the person presses Send. Asks once if the message goes outside the company with no encryption set.
 // Written in ES5, in one file, with no page: classic Outlook runs it without a browser.
+// No "a ? b : c" either: older classic Outlook then refuses to load the file.
 // If anything here fails, the message is sent as normal. It must never hold up mail.
 function onMessageSendHandler(event) {
     'use strict';
     var item = Office.context.mailbox.item;
     var finished = false;
+    // Outlook complains to the person after 5 seconds, so give up before that.
+    var timer = setTimeout(allow, 4000);
 
     function allow() { finish({ allowEvent: true }); }
     function finish(answer) {
         if (finished) { return; }
         finished = true;
+        clearTimeout(timer);
         event.completed(answer);
     }
     function safely(step) {
@@ -35,7 +39,8 @@ function onMessageSendHandler(event) {
 
     function ask(found) {
         var shown = found.slice(0, 2).join(', ').substring(0, 200);
-        var more = found.length > 2 ? ' and ' + (found.length - 2) + ' more' : '';
+        var more = '';
+        if (found.length > 2) { more = ' and ' + (found.length - 2) + ' more'; }
         finish({
             allowEvent: false,
             errorMessage: 'Do you want to encrypt this message? It is going outside your company to ' + shown + more +
