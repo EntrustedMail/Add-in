@@ -52,12 +52,18 @@ legend, h2 { margin: 0 0 8px; padding: 0; font-size: 14px; font-weight: 600; }
 .send button:hover { background: #174a81; }
 .send button:disabled { opacity: .6; cursor: default; }
 .send .hint { margin: 6px 0 0; }
+.countdown { display: flex; align-items: center; justify-content: space-between; padding: 8px 8px 8px 12px; border: 1px solid #1d5a9c; border-radius: 6px; background: #eaf2fa; font-weight: 600; }
+.send .countdown button { flex: none; width: auto; margin-left: 12px; padding: 7px 18px; }
 
 .link { padding: 4px 0; border: 0; background: none; color: #1d5a9c; text-decoration: underline; cursor: pointer; }
 
 .help-page { padding: 14px 16px 24px; }
 .help-page h1 { margin: 0 0 8px; font-size: 16px; font-weight: 600; }
-.help-page h2 { margin: 18px 0 8px; padding-top: 14px; border-top: 1px solid #e3e8e6; font-size: 15px; }
+.help-page h2 { margin: 0; border-top: 1px solid #e3e8e6; }
+.fold { display: flex; align-items: center; width: 100%; padding: 12px 2px; border: 0; background: none; font-size: 15px; font-weight: 600; text-align: left; cursor: pointer; }
+.fold::after { content: ""; flex: none; width: 8px; height: 8px; margin: -4px 4px 0 auto; border: solid #1d5a9c; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.fold[aria-expanded="true"]::after { margin-top: 4px; transform: rotate(-135deg); }
+.part { padding: 0 2px 8px; }
 .help-page ol { margin: 0; padding-left: 20px; }
 .help-page li { margin-bottom: 4px; }
 .help-page dl { margin: 0; }
@@ -91,8 +97,10 @@ label.row { cursor: pointer; }
 .dark { color-scheme: dark; }
 .dark, .dark .row select, .dark .error button { background: #1f2423; color: #eef3f1; }
 .dark .top, .dark .options, .dark .help-page h2 { border-color: #3a4341; }
+.dark .fold::after { border-color: #7db8e8; }
 .dark .link { color: #7db8e8; }
 .dark .upgrade { border-color: #7db8e8; background: #1b3247; }
+.dark .countdown { border-color: #7db8e8; background: #1b3247; }
 .dark .status { background: #2b3230; }
 .dark .status-icon { background: #3d4744; color: #dbe5e1; }
 .dark .status.on { background: #1d5a9c; }
