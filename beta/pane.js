@@ -39,6 +39,8 @@
     var busy = false;
     var changedWhileBusy = false;
     var failed = false;
+    // True when the person came here from the question Outlook asks on Send (launchevent.js).
+    var fromSend = false;
     // The person's own starting choices, or null. Kept in their mailbox (roaming settings).
     var defaults = null;
 
@@ -142,14 +144,18 @@
             input.parentNode.className = 'method' + (input.checked ? ' selected' : '');
         }
 
-        status.className = 'status ' + (on && !busy && !failed ? 'on' : 'off');
+        status.className = 'status ' + (on && !busy && !failed ? 'on' : fromSend && !choice && !failed ? 'off unsent' : 'off');
+        // Points at the methods for as long as nothing is picked.
+        el('methodGroup').className = 'methods' + (choice || on || busy ? '' : ' choose');
         if (busy) {
             setStatus(choice ? 'Turning on encryption\u2026' : 'Turning off encryption\u2026', 'Wait a moment before you send.');
         } else if (failed) {
             setStatus('Check before you send', !saved ? 'Outlook did not say whether encryption is on.'
                 : on ? 'This draft is still set to ' + METHODS[saved.method].name + '.' : 'Encryption is not on for this message.');
         } else if (on) {
-            setStatus('Encryption is on', 'Sending by ' + METHODS[saved.method].name + '.');
+            setStatus('Encryption is on', 'Sending by ' + METHODS[saved.method].name + '.' + (fromSend ? ' Now press Send again.' : ''));
+        } else if (fromSend) {
+            setStatus('Your message has not been sent', 'Pick a method below, then press Send again.');
         } else {
             setStatus('No encryption selected', 'Pick a method to turn it on.');
         }
@@ -290,6 +296,40 @@
         };
     }
 
+    // Puts the keyboard on the first method, without picking it.
+    function focusMethods() {
+        var first = el('m-' + config.methods[0]);
+        if (wanted.method || !first) { return; }
+        first.focus();
+    }
+
+    function cameFromSend(data) {
+        if (String(data || '').indexOf('fromSend') < 0) { return; }
+        fromSend = true;
+        el('upgrade').hidden = true;
+        render();
+        focusMethods();
+        window.scrollTo(0, 0);
+    }
+
+    // The send question passes a note to this pane. Older Outlook versions can't, and then the pane opens as usual.
+    function watchForSend() {
+        var item = Office.context.mailbox.item;
+        try {
+            if (item.getInitializationContextAsync) {
+                item.getInitializationContextAsync(function (result) {
+                    if (result.status === Office.AsyncResultStatus.Succeeded) { cameFromSend(result.value); }
+                });
+            }
+            // The pane was already open when the question came.
+            if (Office.context.requirements.isSetSupported('Mailbox', '1.15')) {
+                item.addHandlerAsync(Office.EventType.InitializationContextChanged, function (event) {
+                    cameFromSend(event.initializationContextData);
+                });
+            }
+        } catch (e) { /* the pane works without it */ }
+    }
+
     function stop(message) {
         el('notice').textContent = message;
         el('notice').hidden = false;
@@ -318,6 +358,8 @@
             if (!saved.method && defaults) { wanted = copy(defaults); save(); }
             else { render(); }
             showUpgradeNotice();
+            focusMethods();
+            watchForSend();
         });
     }
 

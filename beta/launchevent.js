@@ -63,10 +63,9 @@ function onMessageSendHandler(event) {
     function ask(found) {
         var shown = found.slice(0, 2).join(', ').substring(0, 200);
         var more = '';
-        var state = 'encryption is not turned on';
         if (found.length > 2) { more = ' and ' + (found.length - 2) + ' more'; }
-        if (!headersRead) { state = 'we could not check in time whether encryption is on'; }
-        stop('It is going outside your company to ' + shown + more + ', and ' + state + '.');
+        if (headersRead) { stop('It is going outside your company without encryption, to ' + shown + more + '.'); }
+        else { stop('It is going outside your company to ' + shown + more + ', and we could not check in time whether encryption is on.'); }
     }
     function askUnknown() {
         stop('We could not check in time whether it is going outside your company without encryption.');
@@ -75,9 +74,11 @@ function onMessageSendHandler(event) {
         finish({
             allowEvent: false,
             errorMessage: 'Your message has not been sent yet. ' + reason +
-                ' Click "Choose encryption" to protect it, or "Send Anyway" to send it as it is.',
+                ' To protect it, click "Choose encryption", pick a method, then press Send again.',
             cancelLabel: 'Choose encryption',
-            commandId: 'msgComposeOpenPaneButton'
+            commandId: 'msgComposeOpenPaneButton',
+            // Tells the pane why it was opened, so it can say what to do next.
+            contextData: '{"fromSend":true}'
         });
     }
 
