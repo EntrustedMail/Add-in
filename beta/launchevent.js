@@ -18,6 +18,7 @@ function onMessageSendHandler(event) {
         if (finished) { return; }
         finished = true;
         clearTimeout(timer);
+        if (answer.allowEvent) { note('send: no question'); } else { note('send: asked'); }
         event.completed(answer);
     }
     // Runs step if Outlook answered. An answer that failed counts as "not known".
@@ -107,39 +108,59 @@ function outsiders(list) {
     return found;
 }
 
+// Notes what the add-in did on this computer, for "Send diagnostics" in Help. No addresses and no message content.
+// Classic Outlook on Windows has no storage here, and then nothing is noted.
+var VERSION = '3.14.0';
+function note(text) {
+    var list;
+    try {
+        list = JSON.parse(localStorage.getItem('emActivity') || '[]');
+        list.push(new Date().toISOString().substring(0, 19) + 'Z ' + VERSION + ' ' + text);
+        localStorage.setItem('emActivity', JSON.stringify(list.slice(-12)));
+    } catch (e) { /* no storage */ }
+}
+function problem(result) {
+    if (result && result.error) { return 'failed (' + (result.error.code || result.error.name) + ')'; }
+    return 'failed';
+}
+
 // While the message is being written: shows a bar on it when it goes outside the company without encryption.
 // Only a reminder. If anything can't be checked it leaves the bar as it is, because onMessageSendHandler still asks.
-function updateReminder(event) {
+// why: what made it look, for the notes. Calls done() once.
+function updateReminder(why, done) {
     'use strict';
     var item = Office.context.mailbox.item;
     var finished = false;
     var recipients = [];
     var encrypted = false;
     var waiting = 4;
-    var timer = setTimeout(finish, 10000);
+    var timer = setTimeout(function () { finish('no answer from Outlook'); }, 10000);
 
-    function finish() {
+    function finish(outcome) {
         if (finished) { return; }
         finished = true;
         clearTimeout(timer);
-        event.completed();
+        note(why + ': ' + outcome);
+        done();
     }
     function answered(step) {
         return function (result) {
             if (finished) { return; }
-            if (result.status !== Office.AsyncResultStatus.Succeeded) { finish(); return; }
+            if (result.status !== Office.AsyncResultStatus.Succeeded) { finish('check ' + problem(result)); return; }
             try {
                 step(result.value);
                 waiting -= 1;
                 if (waiting === 0) { show(); }
-            } catch (e) { finish(); }
+            } catch (e) { finish('check failed'); }
         };
     }
     function addList(list) { recipients = recipients.concat(list); }
 
     function show() {
         if (encrypted || !outsiders(recipients).length) {
-            item.notificationMessages.removeAsync('notEncrypted', finish);
+            // Not waited for: there is often no bar to remove.
+            item.notificationMessages.removeAsync('notEncrypted', function () { });
+            if (encrypted) { finish('encryption is on'); } else { finish('no bar needed, ' + recipients.length + ' recipients'); }
             return;
         }
         item.notificationMessages.replaceAsync('notEncrypted', {
@@ -152,11 +173,13 @@ function updateReminder(event) {
                 commandId: 'msgComposeOpenPaneButton',
                 contextData: '{}'
             }]
-        }, finish);
+        }, function (result) {
+            if (result.status === Office.AsyncResultStatus.Succeeded) { finish('bar shown'); } else { finish('bar ' + problem(result)); }
+        });
     }
 
     try {
-        if (reminderIsOff()) { finish(); return; }
+        if (reminderIsOff()) { finish('reminder is off'); return; }
         item.internetHeaders.getAsync(['x-encryptmethod'], answered(function (headers) {
             var name;
             for (name in headers) { if (headers[name]) { encrypted = true; } }
@@ -164,12 +187,58 @@ function updateReminder(event) {
         item.to.getAsync(answered(addList));
         item.cc.getAsync(answered(addList));
         item.bcc.getAsync(answered(addList));
-    } catch (e) { finish(); }
+    } catch (e) { finish('check failed'); }
+}
+
+// Some Outlook versions don't say when an address is typed in, so this looks every two seconds for ten minutes.
+// It runs after the event is completed, so it can't hold up the message. Where Outlook stops it, nothing is lost.
+var watching = 0;
+function watchRecipients() {
+    'use strict';
+    var item = Office.context.mailbox.item;
+    var mine;
+    var last = '';
+    var looks = 0;
+    // Classic Outlook has no page to keep running, and tells us about every change itself.
+    if (typeof document === 'undefined') { return; }
+    watching += 1;
+    mine = watching;
+
+    function look() {
+        var found = [];
+        var waiting = 3;
+        looks += 1;
+        // A newer message took over, or time is up. No answer from Outlook also ends it.
+        if (mine !== watching || looks > 300) { return; }
+        function add(result) {
+            var i;
+            if (result.status !== Office.AsyncResultStatus.Succeeded) { return; }
+            for (i = 0; i < result.value.length; i++) { found.push(result.value[i].emailAddress); }
+            waiting -= 1;
+            if (waiting === 0) { compare(found.sort().join(' ')); }
+        }
+        try {
+            item.to.getAsync(add);
+            item.cc.getAsync(add);
+            item.bcc.getAsync(add);
+        } catch (e) { /* the message is closed */ }
+    }
+    function compare(now) {
+        function next() { setTimeout(look, 2000); }
+        if (now === last) { next(); return; }
+        last = now;
+        updateReminder('watch', next);
+    }
+    setTimeout(look, 2000);
 }
 
 // Replies already have recipients. Starting here also loads the add-in's files early, so Send is quicker.
-function onNewMessageComposeHandler(event) { updateReminder(event); }
-function onMessageRecipientsChangedHandler(event) { updateReminder(event); }
+function onNewMessageComposeHandler(event) {
+    updateReminder('new message', function () { event.completed(); watchRecipients(); });
+}
+function onMessageRecipientsChangedHandler(event) {
+    updateReminder('recipients changed', function () { event.completed(); });
+}
 
 // Phones only: puts the encryption chosen in the pane's phone page on every new message, and says so on the message.
 function onNewPhoneMessageHandler(event) {
