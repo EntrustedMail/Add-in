@@ -404,8 +404,6 @@
         el('helpBack').onclick = function () { showHelp(false); };
         el('version').textContent = 'Version ' + config.version;
         el('diagCopy').onclick = copyDiagnostics;
-        if (!config.supportEmail) { el('fold5').parentNode.hidden = true; }
-        el('diagSend').onclick = function () { el('diagHint').textContent = 'If no email opened, select Copy and paste it in an email to ' + config.supportEmail + '.'; };
     }
 
     // One part open at a time, so the page stays short.
@@ -457,11 +455,8 @@
     }
 
     function showDiagnostics() {
-        var lines = diagnosticLines();
-        el('diagnostics').value = lines.join('\n');
-        el('diagSend').href = 'mailto:' + config.supportEmail + '?subject=' + encodeURIComponent('Outlook add-in diagnostics') + '&body=' +
-            encodeURIComponent('What went wrong:\r\n\r\n\r\n--- Diagnostics ---\r\n' + lines.join('\r\n'));
-        el('diagHint').textContent = 'You can read the email and add a note before you send it.';
+        el('diagnostics').value = diagnosticLines().join('\n');
+        el('diagHint').textContent = '';
     }
 
     function copyDiagnostics() {
@@ -469,7 +464,7 @@
         el('diagnostics').focus();
         el('diagnostics').select();
         try { copied = document.execCommand('copy'); } catch (e) { /* not allowed */ }
-        el('diagHint').textContent = (copied ? 'Copied. Paste' : 'Press Ctrl+C to copy, then paste') + ' it in an email to ' + config.supportEmail + '.';
+        el('diagHint').textContent = (copied ? 'Copied. Paste' : 'Press Ctrl+C to copy, then paste') + ' it in your reply to your IT team.';
     }
 
     // Covers the pane without changing anything on the message.

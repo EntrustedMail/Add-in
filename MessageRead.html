@@ -5,7 +5,7 @@
     <meta http-equiv="X-UA-Compatible" content="IE=Edge" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>EntrustedMail Encryption</title>
-    <link rel="stylesheet" href="pane.css?v=3.14.0" />
+    <link rel="stylesheet" href="pane.css?v=3.14.1" />
     <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
 </head>
 <body>
@@ -51,16 +51,15 @@
                 <dt>Outlook could not save my change. What now?</dt>
                 <dd>Select "Try again". Don't send until the pane says "Encryption is on".</dd>
                 <dt>Who can help me?</dt>
-                <dd>Ask your company's email administrator or IT support, or use "Send diagnostics to support" below.</dd>
+                <dd>Ask your company's email administrator or IT support.</dd>
             </dl>
         </div>
-        <h2><button type="button" class="fold" id="fold5" aria-expanded="false" aria-controls="part5">Send diagnostics to support</button></h2>
+        <h2><button type="button" class="fold" id="fold5" aria-expanded="false" aria-controls="part5">Diagnostics report</button></h2>
         <div class="part" id="part5" hidden>
-            <p>This helps our support team find a problem. It never includes your message, its subject or its recipients.</p>
-            <label for="diagnostics">What will be sent</label>
+            <p>Use this only when your IT team asks for it. It never includes your message, its subject or its recipients.</p>
+            <label for="diagnostics">The report</label>
             <textarea id="diagnostics" rows="9" readonly></textarea>
-            <a class="send-diagnostics" id="diagSend" target="_blank" rel="noopener">Open an email to support</a>
-            <button type="button" class="link" id="diagCopy">Copy</button>
+            <button type="button" id="diagCopy">Copy report</button>
             <p class="hint" id="diagHint" role="status"></p>
         </div>
         <button type="button" class="back" id="helpBack">Back to my message</button>
@@ -158,7 +157,7 @@
     <p class="notice" id="notice">Loading&hellip;</p>
     </div>
 
-    <script src="config.js?v=3.14.0"></script>
-    <script src="pane.js?v=3.14.0"></script>
+    <script src="config.js?v=3.14.1"></script>
+    <script src="pane.js?v=3.14.1"></script>
 </body>
 </html>
