@@ -49,7 +49,11 @@
         var request = new XMLHttpRequest();
         request.onload = function () {
             var answer = null;
-            try { if (request.status === 200) { answer = clean(JSON.parse(request.responseText)); } } catch (e) { /* not an answer */ }
+            try {
+                // A failed lookup also comes back as 200, with ok: false, and must not replace the last good answer.
+                var reply = request.status === 200 ? JSON.parse(request.responseText) : {};
+                if (reply.ok === true) { answer = clean(reply.settings); }
+            } catch (e) { /* not an answer */ }
             done(answer);
         };
         request.onerror = function () { done(null); };
