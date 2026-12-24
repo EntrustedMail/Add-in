@@ -37,6 +37,8 @@
                 <dd id="helpExpires"></dd>
                 <dt>Tell me when it's opened</dt>
                 <dd>You get an email when the recipient opens the message.</dd>
+                <dt id="helpNoForward" hidden>Don't allow forwarding</dt>
+                <dd id="helpNoForwardText" hidden>The recipient can read and reply in the portal, but can't forward the message from there. They could still copy the text or take a picture of the screen.</dd>
                 <dt>Confirm it was encrypted</dt>
                 <dd>You get an email saying how the message was delivered.</dd>
                 <dt>Save as my default</dt>
@@ -139,6 +141,11 @@
                 <span>Tell me when it's opened</span>
                 <input type="checkbox" class="switch" id="receipt" />
             </label>
+            <label class="row" id="rowNoForward" hidden>
+                <span>Don't allow forwarding</span>
+                <input type="checkbox" class="switch" id="noForward" />
+            </label>
+            <p class="hint" id="noForwardHint" hidden>Your company blocks forwarding on every message.</p>
             <label class="row" id="rowNotify">
                 <span>Confirm it was encrypted</span>
                 <input type="checkbox" class="switch" id="notify" />

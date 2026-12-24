@@ -31,14 +31,14 @@
         }
     };
     var ALL_HEADERS = ['x-encryptmethod', 'X-easy-secure', 'x-encryptplugin', 'x-em-encrypt', 'x-em-verification',
-        'X-Portalexpire', 'x-em-psk-expire-period', 'x-readreceipt', 'X-Sendernotify', 'X-Twofactor'];
+        'X-Portalexpire', 'x-em-psk-expire-period', 'x-readreceipt', 'X-Sendernotify', 'X-Twofactor', 'X-Noforward'];
     var EXPIRY_DAYS = ['1', '2', '3', '4', '5', '6', '7', '10', '15', '20', '25', '30', '45', '60', '90', '120', '180'];
     var TIMEOUT_MS = 15000;
     var UNDO_SECONDS = 5;
     var HELP_PARTS = 5;
 
     // wanted: what the person picked. saved: what is really on the draft.
-    // receipt and notify are '' (never touched, no header), 'Y' or 'N'.
+    // receipt and notify are '' (never touched, no header), 'Y' or 'N'. noForward is '' or 'Y'.
     var wanted = emptyState();
     var saved = emptyState();
     var busy = false;
@@ -54,8 +54,8 @@
     // What the customer's admin set in the portal (lookup.js), or null when not known.
     var admin = null;
 
-    function emptyState() { return { method: '', days: '', receipt: '', notify: '' }; }
-    function copy(s) { return { method: s.method, days: s.days, receipt: s.receipt, notify: s.notify }; }
+    function emptyState() { return { method: '', days: '', receipt: '', notify: '', noForward: '' }; }
+    function copy(s) { return { method: s.method, days: s.days, receipt: s.receipt, notify: s.notify, noForward: s.noForward }; }
     function el(id) { return document.getElementById(id); }
 
     function headersFor(s) {
@@ -67,6 +67,7 @@
             out['x-em-psk-expire-period'] = s.days;
         }
         if (method.portalOptions && s.receipt) { out['x-readreceipt'] = s.receipt; }
+        if (config.noForward && method.portalOptions && s.noForward) { out['X-Noforward'] = s.noForward; }
         if (s.notify) { out['X-Sendernotify'] = s.notify; }
         return out;
     }
@@ -84,6 +85,7 @@
         s.days = h['x-portalexpire'] || '';
         s.receipt = h['x-readreceipt'] || '';
         s.notify = h['x-sendernotify'] || '';
+        s.noForward = h['x-noforward'] === 'Y' ? 'Y' : '';
         return s;
     }
 
@@ -189,13 +191,14 @@
         setRow('rowDays', 'days', choice && choice.portalOptions && el('days').options.length > 1);
         setRow('rowReceipt', 'receipt', choice && choice.portalOptions);
         setRow('rowNotify', 'notify', choice);
+        renderNoForward(choice);
         el('optionsHint').hidden = !!(choice && choice.portalOptions);
         el('daysHint').hidden = !admin || !admin.sender;
         el('daysHint').textContent = !admin || !admin.sender ? ''
             : el('days').options.length > 1 ? 'Your company allows ' + allowedRange() + '.'
             : 'Your company sets when messages expire.';
         el('optionsHint').textContent = choice
-            ? 'Expiration and opened notices work only with ' + portalMethodNames() + '.'
+            ? (config.noForward ? 'Expiration, opened notices and blocking forwarding' : 'Expiration and opened notices') + ' work only with ' + portalMethodNames() + '.'
             : 'Pick a method first, then set these.';
         el('days').value = choice && !choice.portalOptions ? '' : wanted.days;
         el('receipt').checked = wanted.receipt === 'Y' && !!(choice && choice.portalOptions);
@@ -203,8 +206,18 @@
         renderDefaults();
     }
 
+    // The admin's block covers every message, so the sender has nothing to choose then.
+    function renderNoForward(choice) {
+        var blocked = !!admin && admin.forward === 'off';
+        var usable = !!(choice && choice.portalOptions);
+        el('rowNoForward').hidden = !config.noForward;
+        setRow('rowNoForward', 'noForward', usable && !blocked);
+        el('noForward').checked = blocked || (usable && wanted.noForward === 'Y');
+        el('noForwardHint').hidden = !config.noForward || !blocked;
+    }
+
     function sameState(a, b) {
-        return a.method === b.method && a.days === b.days && a.receipt === b.receipt && a.notify === b.notify;
+        return a.method === b.method && a.days === b.days && a.receipt === b.receipt && a.notify === b.notify && a.noForward === b.noForward;
     }
 
     function renderDefaults() {
@@ -222,7 +235,7 @@
         var settings = Office.context.roamingSettings;
         var d = settings && settings.get('defaults');
         if (!d || config.methods.indexOf(d.method) < 0) { return null; }
-        return { method: d.method, days: d.days || '', receipt: d.receipt || '', notify: d.notify || '' };
+        return { method: d.method, days: d.days || '', receipt: d.receipt || '', notify: d.notify || '', noForward: config.noForward && d.noForward === 'Y' ? 'Y' : '' };
     }
 
     function keepSetting(name, value) {
@@ -345,6 +358,7 @@
         el('days').onchange = function () { wanted.days = this.value; save(); };
         el('receipt').onchange = function () { wanted.receipt = this.checked ? 'Y' : 'N'; save(); };
         el('notify').onchange = function () { wanted.notify = this.checked ? 'Y' : 'N'; save(); };
+        el('noForward').onchange = function () { wanted.noForward = this.checked ? 'Y' : ''; save(); };
         el('retry').onclick = save;
         el('sendNow').onclick = sendNow;
         el('undoSend').onclick = undoSend;
@@ -451,6 +465,7 @@
         var i;
         for (i = 0; i < config.methods.length; i++) { addHelp(METHODS[config.methods[i]].name, METHODS[config.methods[i]].help); }
         el('helpExpires').textContent = 'After this many days the recipient can no longer open the message. This and the opened notice work only with ' + portalMethodNames() + '.';
+        el('helpNoForward').hidden = el('helpNoForwardText').hidden = !config.noForward;
         for (i = 1; i <= HELP_PARTS; i++) { el('fold' + i).onclick = foldHelp; }
         el('help').onclick = function () { showHelp(el('helpPage').hidden); };
         el('helpBack').onclick = function () { showHelp(false); };
@@ -487,7 +502,7 @@
     function describe(s) {
         if (!s || !s.method) { return 'none'; }
         return METHODS[s.method].name + (s.days ? ', ' + s.days + ' days' : '') + (s.receipt === 'Y' ? ', opened notice' : '') +
-            (s.notify === 'Y' ? ', confirmation' : '');
+            (s.notify === 'Y' ? ', confirmation' : '') + (s.noForward === 'Y' ? ', no forwarding' : '');
     }
 
     // Only facts about the add-in and Outlook. Never the message, its subject or any address.

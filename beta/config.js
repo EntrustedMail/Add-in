@@ -10,6 +10,8 @@ window.ADDIN_CONFIG = {
     // Shown at the bottom of Help. Leave them out to hide both links.
     privacyUrl: 'https://entrustedmail.com/privacy-policy/',
     termsUrl: 'https://entrustedmail.com/our-service-agreement/',
+    // Offers "Don't allow forwarding". Turn it on only once the secure portal acts on the X-Noforward header.
+    noForward: false,
     // Where to read what the customer's admin set in the portal (lookup.js). Without a url nothing is looked up.
     lookup: {
         clientId: '8afc3d4f-1ba0-4a6c-a343-80f06dacfe47',
