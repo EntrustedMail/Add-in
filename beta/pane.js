@@ -34,6 +34,8 @@
         'X-Portalexpire', 'x-em-psk-expire-period', 'x-readreceipt', 'X-Sendernotify', 'X-Twofactor'];
     var EXPIRY_DAYS = ['1', '2', '3', '4', '5', '6', '7', '10', '15', '20', '25', '30', '45', '60', '90', '120', '180'];
     var TIMEOUT_MS = 15000;
+    var UNDO_SECONDS = 10;
+    var HELP_PARTS = 4;
 
     // wanted: what the person picked. saved: what is really on the draft.
     // receipt and notify are '' (never touched, no header), 'Y' or 'N'.
@@ -44,7 +46,9 @@
     var failed = false;
     // True when the person came here from the question Outlook asks on Send (launchevent.js).
     var fromSend = false;
+    // True from pressing Send in the pane until Outlook sends, or the person selects Undo.
     var sending = false;
+    var countdown;
     // The person's own starting choices, or null. Kept in their mailbox (roaming settings).
     var defaults = null;
 
@@ -167,8 +171,8 @@
         el('error').hidden = !failed;
         el('errorText').textContent = 'Outlook could not save your last change to this message.';
 
-        // Only for a person who has already pressed Send once, and only when the draft really is set to encrypt.
-        el('sendRow').hidden = !(fromSend && on && !busy && !failed && canSend());
+        // Only when the draft really is set to encrypt.
+        el('sendRow').hidden = !(on && !busy && !failed && canSend());
         el('sendNow').disabled = sending;
         // Nothing may change the headers while Outlook is sending.
         el('methodGroup').disabled = sending;
@@ -260,7 +264,7 @@
         text.appendChild(about);
         label.appendChild(input);
         label.appendChild(text);
-        input.onchange = function () { wanted.method = key; save(); };
+        input.onchange = function () { wanted.method = key; el('sendHint').textContent = ''; save(); };
         el('methods').appendChild(label);
     }
 
@@ -276,6 +280,7 @@
         el('notify').onchange = function () { wanted.notify = this.checked ? 'Y' : 'N'; save(); };
         el('retry').onclick = save;
         el('sendNow').onclick = sendNow;
+        el('undoSend').onclick = undoSend;
         el('turnOff').onclick = function () { wanted = emptyState(); save(); };
         el('saveDefault').onclick = function () { defaults = copy(wanted); keepSetting('defaults', defaults); render(); };
         el('clearDefault').onclick = function () { defaults = null; keepSetting('defaults', null); render(); };
@@ -312,12 +317,44 @@
         return Office.context.requirements.isSetSupported('Mailbox', '1.15') && !!Office.context.mailbox.item.sendAsync;
     }
 
+    // Outlook's own Undo Send is out of an add-in's reach, so the wait happens here, before Outlook is asked to send.
+    // Closing the pane during the wait means the message is not sent; it stays open in Outlook.
     function sendNow() {
-        var timer;
+        var end;
         if (sending) { return; }
         sending = true;
-        el('sendHint').textContent = 'Sending\u2026';
+        end = new Date().getTime() + UNDO_SECONDS * 1000;
+        el('sendHint').textContent = 'Keep this pane open until the message is sent.';
+        el('sendNow').hidden = true;
+        el('countdown').hidden = false;
+        el('countText').textContent = 'Sending in ' + UNDO_SECONDS + ' seconds';
         render();
+        el('undoSend').focus();
+        countdown = setInterval(function () {
+            var left = Math.ceil((end - new Date().getTime()) / 1000);
+            if (left > 0) { el('countText').textContent = 'Sending in ' + left + (left === 1 ? ' second' : ' seconds'); return; }
+            endCountdown();
+            sendInOutlook();
+        }, 250);
+    }
+
+    function endCountdown() {
+        clearInterval(countdown);
+        el('countdown').hidden = true;
+        el('sendNow').hidden = false;
+    }
+
+    function undoSend() {
+        endCountdown();
+        sending = false;
+        el('sendHint').textContent = 'Not sent. You can keep editing your message.';
+        render();
+        el('sendNow').focus();
+    }
+
+    function sendInOutlook() {
+        var timer = setTimeout(notSent, TIMEOUT_MS);
+        el('sendHint').textContent = 'Sending\u2026';
         function notSent() {
             clearTimeout(timer);
             if (!sending) { return; }
@@ -325,7 +362,6 @@
             el('sendHint').textContent = 'Outlook has not confirmed the send. If your message is still open, press Send in the message window.';
             render();
         }
-        timer = setTimeout(notSent, TIMEOUT_MS);
         // When it works, Outlook closes the message and this pane with it.
         try {
             Office.context.mailbox.item.sendAsync(function (result) {
@@ -346,8 +382,19 @@
         var i;
         for (i = 0; i < config.methods.length; i++) { addHelp(METHODS[config.methods[i]].name, METHODS[config.methods[i]].help); }
         el('helpExpires').textContent = 'After this many days the recipient can no longer open the message. This and the opened notice work only with ' + portalMethodNames() + '.';
+        for (i = 1; i <= HELP_PARTS; i++) { el('fold' + i).onclick = foldHelp; }
         el('help').onclick = function () { showHelp(el('helpPage').hidden); };
         el('helpBack').onclick = function () { showHelp(false); };
+    }
+
+    // One part open at a time, so the page stays short.
+    function foldHelp() {
+        var opening = this.getAttribute('aria-expanded') !== 'true', i, open;
+        for (i = 1; i <= HELP_PARTS; i++) {
+            open = opening && this.id === 'fold' + i;
+            el('fold' + i).setAttribute('aria-expanded', String(open));
+            el('part' + i).hidden = !open;
+        }
     }
 
     // Covers the pane without changing anything on the message.
