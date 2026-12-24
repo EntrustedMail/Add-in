@@ -19,7 +19,9 @@
             period: days(answer.storemessage),
             sender: oneOf(answer.storemessagesender, ['on', 'off']),
             min: days(answer.storemessagemin),
-            prompt: oneOf(answer.addinsendprompt, ['user', 'on', 'off'])
+            prompt: oneOf(answer.addinsendprompt, ['user', 'on', 'off']),
+            // 'off' means nobody can forward this customer's portal messages.
+            forward: oneOf(answer.forward, ['on', 'off'])
         };
     }
 
