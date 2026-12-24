@@ -103,5 +103,43 @@ function onNewMessageComposeHandler(event) {
     event.completed();
 }
 
+// Phones only: puts the encryption chosen in the pane's phone page on every new message, and says so on the message.
+function onNewPhoneMessageHandler(event) {
+    'use strict';
+    var finished = false;
+    var headers;
+    var timer = setTimeout(failed, 20000);
+
+    function finish() {
+        if (finished) { return; }
+        finished = true;
+        clearTimeout(timer);
+        event.completed();
+    }
+    function say(text) {
+        if (finished) { return; }
+        try {
+            Office.context.mailbox.item.notificationMessages.addAsync('phoneEncryption', {
+                type: Office.MailboxEnums.ItemNotificationMessageType.InformationalMessage,
+                message: text,
+                icon: 'none',
+                persistent: false
+            }, finish);
+        } catch (e) { finish(); }
+        setTimeout(finish, 5000);
+    }
+    function failed() { say('This message is NOT encrypted. The encryption add-in could not turn it on.'); }
+
+    try {
+        headers = Office.context.roamingSettings.get('phoneHeaders');
+        if (!headers) { finish(); return; }
+        Office.context.mailbox.item.internetHeaders.setAsync(headers, function (result) {
+            if (result.status === Office.AsyncResultStatus.Succeeded) { say('This message will be sent encrypted.'); }
+            else { failed(); }
+        });
+    } catch (e) { failed(); }
+}
+
+Office.actions.associate('onNewPhoneMessageHandler', onNewPhoneMessageHandler);
 Office.actions.associate('onMessageSendHandler', onMessageSendHandler);
 Office.actions.associate('onNewMessageComposeHandler', onNewMessageComposeHandler);
