@@ -1,0 +1,149 @@
+/* Colours are written out, not held in variables: classic Outlook can still use an old browser engine. */
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: #fff; color: #1f2a28; font: 14px/1.4 "Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif; }
+main { display: block; padding: 14px 16px 24px; }
+button, select, input { font: inherit; color: inherit; }
+
+.top { display: flex; align-items: center; padding: 10px 16px; border-bottom: 1px solid #e3e8e6; }
+.top img { flex: none; margin-right: 8px; }
+.brand { flex: 1; min-width: 0; font-weight: 600; font-size: 15px; }
+
+.upgrade { margin-bottom: 14px; padding: 12px; border: 1px solid #1d5a9c; border-radius: 6px; background: #eaf2fa; }
+.upgrade h2 { margin: 0 0 4px; font-size: 15px; }
+.upgrade p { margin: 0 0 10px; }
+.upgrade ul { margin: 0 0 10px; padding-left: 18px; }
+.upgrade li { margin-bottom: 4px; }
+.upgrade button.link { margin-left: 12px; padding: 6px 0; background: none; color: #1d5a9c; font-weight: 400; }
+.legal { margin: 18px 0 0; }
+.legal .link { display: inline-block; margin-right: 14px; }
+.upgrade button { padding: 6px 16px; border: 0; border-radius: 4px; background: #1d5a9c; color: #fff; font-weight: 600; cursor: pointer; }
+
+.status { display: flex; align-items: center; padding: 12px; border-radius: 6px; background: #f1f4f3; }
+.status-icon { flex: none; width: 36px; height: 36px; margin-right: 12px; padding: 7px; border-radius: 50%; background: #dbe2df; color: #46534f; }
+.status-icon svg { display: block; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.status-text { flex: 1; min-width: 0; }
+.status-text strong, .status-text span { display: block; }
+.status-text strong { font-size: 15px; font-weight: 600; }
+.status .i-on, .status .i-ask, .status.on .i-off, .status.unsent .i-off { display: none; }
+.status.on .i-on, .status.unsent .i-ask { display: block; }
+.status.unsent { background: #fff4d6; box-shadow: inset 0 0 0 1px #c98a00; }
+.status.unsent .status-icon { background: #c98a00; color: #fff; }
+.status.alert { background: #fdf0ef; box-shadow: inset 0 0 0 1px #b3261e; color: #a01c14; }
+.status.alert .status-icon { background: #b3261e; color: #fff; }
+.status.alert .status-text span { font-weight: 600; }
+.status.on { background: #1d5a9c; color: #fff; }
+.status.on .status-icon { background: #fff; color: #1d5a9c; }
+
+.error { margin-top: 10px; padding: 10px 12px; border: 1px solid #b3261e; border-radius: 6px; background: #fdf0ef; color: #7d1a14; }
+.error button { display: block; margin-top: 8px; padding: 5px 12px; border: 1px solid #b3261e; border-radius: 4px; background: #fff; cursor: pointer; }
+
+fieldset { min-width: 0; margin: 18px 0 0; padding: 0; border: 0; }
+legend, h2 { margin: 0 0 8px; padding: 0; font-size: 14px; font-weight: 600; }
+
+.methods.choose { padding: 12px 12px 4px; border: 2px solid #1d5a9c; border-radius: 8px; background: #eaf2fa; }
+.methods.choose legend { float: left; width: 100%; font-size: 15px; }
+.methods.choose legend + div { clear: both; }
+.methods.choose .method { background: #fff; }
+
+.method { position: relative; display: flex; align-items: flex-start; margin-bottom: 8px; padding: 11px 12px; border: 1px solid #b9c4c0; border-radius: 6px; cursor: pointer; }
+.method:hover { background: #f5f8f7; }
+.method input { flex: none; width: 16px; height: 16px; margin: 2px 10px 0 0; accent-color: #1d5a9c; }
+.method-text { flex: 1; min-width: 0; }
+.method-text strong, .method-text span { display: block; }
+.method-text strong { font-weight: 600; }
+.method-text span { color: #52605c; font-size: 13px; }
+.method.selected { border-color: #1d5a9c; background: #eaf2fa; box-shadow: inset 0 0 0 1px #1d5a9c; }
+
+.send { margin: 12px 0 8px; }
+.send button { width: 100%; padding: 10px 16px; border: 0; border-radius: 6px; background: #1d5a9c; color: #fff; font-weight: 600; cursor: pointer; }
+.send button:hover { background: #174a81; }
+.send button:disabled { opacity: .6; cursor: default; }
+.send .hint { margin: 6px 0 0; }
+.countdown { display: flex; align-items: center; justify-content: space-between; padding: 8px 8px 8px 12px; border: 1px solid #1d5a9c; border-radius: 6px; background: #eaf2fa; font-weight: 600; }
+.send .countdown button { flex: none; width: auto; margin-left: 12px; padding: 7px 18px; }
+
+.link { padding: 4px 0; border: 0; background: none; color: #1d5a9c; text-decoration: underline; cursor: pointer; }
+
+.help-page { padding: 14px 16px 24px; }
+.help-page h1 { margin: 0 0 8px; font-size: 16px; font-weight: 600; }
+.help-page h2 { margin: 0; border-top: 1px solid #e3e8e6; }
+.fold { display: flex; align-items: center; width: 100%; padding: 12px 2px; border: 0; background: none; font-size: 15px; font-weight: 600; text-align: left; cursor: pointer; }
+.fold::after { content: ""; flex: none; width: 8px; height: 8px; margin: -4px 4px 0 auto; border: solid #1d5a9c; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.fold[aria-expanded="true"]::after { margin-top: 4px; transform: rotate(-135deg); }
+.part { padding: 0 2px 8px; }
+.help-page ol { margin: 0; padding-left: 20px; }
+.help-page li { margin-bottom: 4px; }
+.help-page dl { margin: 0; }
+.help-page dt { font-weight: 600; }
+.help-page dd { margin: 0 0 10px; color: #46534f; }
+.back { margin-top: 8px; padding: 7px 16px; border: 0; border-radius: 4px; background: #1d5a9c; color: #fff; font-weight: 600; cursor: pointer; }
+
+.phone { padding: 14px 16px 24px; }
+.phone h1 { margin: 0 0 8px; font-size: 18px; font-weight: 600; }
+.phone p { margin: 0 0 12px; }
+
+.options { margin-top: 18px; padding-top: 16px; border-top: 1px solid #e3e8e6; }
+.row { display: flex; align-items: center; justify-content: space-between; min-height: 40px; }
+label.row { cursor: pointer; }
+.row.disabled { color: #65726e; cursor: default; }
+.row.disabled select, .row.disabled .switch { opacity: .5; cursor: default; }
+.hint { margin: 0 0 4px; color: #52605c; font-size: 13px; }
+.defaults { margin: 6px 0 8px; }
+.defaults .link { margin-right: 14px; }
+.row select { max-width: 60%; padding: 5px 8px; border: 1px solid #83908c; border-radius: 4px; background: #fff; }
+.switch { flex: none; width: 18px; height: 18px; margin: 0 0 0 12px; accent-color: #1d5a9c; }
+@supports (appearance: none) {
+    .switch { position: relative; -webkit-appearance: none; appearance: none; width: 38px; height: 20px; border: 1px solid #6b7975; border-radius: 10px; background: #fff; cursor: pointer; }
+    .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 12px; height: 12px; border-radius: 50%; background: #6b7975; }
+    .switch:checked { border-color: #1d5a9c; background: #1d5a9c; }
+    .switch:checked::after { left: 21px; background: #fff; }
+}
+
+.notice { margin: 0; padding: 20px 16px; }
+
+:focus { outline: 2px solid #1d5a9c; outline-offset: 2px; }
+:focus:not(:focus-visible) { outline: none; }
+
+/* Dark Outlook themes */
+.dark { color-scheme: dark; }
+.dark, .dark .row select, .dark .error button { background: #1f2423; color: #eef3f1; }
+.dark .top, .dark .options, .dark .help-page h2 { border-color: #3a4341; }
+.dark .fold::after { border-color: #7db8e8; }
+.dark .link, .dark .upgrade button.link { color: #7db8e8; }
+.dark .upgrade { border-color: #7db8e8; background: #1b3247; }
+.dark .countdown { border-color: #7db8e8; background: #1b3247; }
+.dark .status { background: #2b3230; }
+.dark .status-icon { background: #3d4744; color: #dbe5e1; }
+.dark .status.on { background: #1d5a9c; }
+.dark .status.unsent { background: #40330f; box-shadow: inset 0 0 0 1px #e0ab3a; }
+.dark .status.unsent .status-icon { background: #e0ab3a; color: #1f2423; }
+.dark .status.alert { background: #451a17; box-shadow: inset 0 0 0 1px #f2867c; color: #ffb3ab; }
+.dark .status.alert .status-icon { background: #f2867c; color: #1f2423; }
+.dark .methods.choose { border-color: #7db8e8; background: #1b3247; }
+.dark .methods.choose .method { background: #1f2423; }
+.dark .method { border-color: #55615d; }
+.dark .method:hover { background: #28302e; }
+.dark .method-text span { color: #b4c1bd; }
+.dark .method.selected { border-color: #7db8e8; background: #1b3247; box-shadow: inset 0 0 0 1px #7db8e8; }
+.dark .method input { accent-color: #7db8e8; }
+.dark .switch { background: #1f2423; border-color: #9aa8a3; }
+.dark .switch::after { background: #9aa8a3; }
+.dark .switch:checked { background: #7db8e8; border-color: #7db8e8; }
+.dark .switch:checked::after { background: #1f2423; }
+.dark .hint, .dark .row.disabled, .dark .help-page dd { color: #b4c1bd; }
+.dark .error { background: #3b1f1d; border-color: #e58a83; color: #ffd9d6; }
+.dark :focus { outline-color: #7db8e8; }
+
+@media (forced-colors: active) {
+    .method.selected { outline: 2px solid Highlight; }
+    .switch { appearance: auto; -webkit-appearance: auto; }
+    .switch::after { display: none; }
+}
+
+.version { margin: -6px 0 12px; color: #5b6866; }
+#diagnostics { display: block; width: 100%; margin: 4px 0 10px; padding: 8px; border: 1px solid #c9d2cf; border-radius: 4px; background: #f7f9f8; color: #1f2a28; font: 12px/1.4 Consolas, monospace; resize: vertical; }
+#diagCopy { padding: 7px 14px; border: 0; border-radius: 4px; background: #1d5a9c; color: #fff; font-weight: 600; cursor: pointer; }
+.dark .version { color: #b5c0bd; }
+.dark #diagnostics { border-color: #4a5552; background: #1b2220; color: #e8eeec; }
+#diagHint { margin-top: 8px; }
