@@ -1,15 +1,17 @@
 // Runs when the person presses Send. Asks once if the message goes outside the company with no encryption set.
 // Written in ES5, in one file, with no page: classic Outlook runs it without a browser.
 // No "a ? b : c" either: older classic Outlook then refuses to load the file.
-// If anything here fails, the message is sent as normal. It must never hold up mail.
+// If something can't be checked in time, it asks instead of sending quietly. The person can always choose Send Anyway.
 function onMessageSendHandler(event) {
     'use strict';
     var item = Office.context.mailbox.item;
     var finished = false;
     var recipients = [];
     var waiting = 4;
-    // Outlook complains to the person after 5 seconds, so give up before that.
-    var timer = setTimeout(allow, 4000);
+    var listsRead = 0;
+    var headersRead = false;
+    // Outlook complains to the person after 5 seconds, so decide with what is known before that.
+    var timer = setTimeout(decide, 4000);
 
     function allow() { finish({ allowEvent: true }); }
     function finish(answer) {
@@ -18,10 +20,15 @@ function onMessageSendHandler(event) {
         clearTimeout(timer);
         event.completed(answer);
     }
-    function safely(step) {
+    // Runs step if Outlook answered. An answer that failed counts as "not known".
+    function answered(step) {
         return function (result) {
-            if (result.status !== Office.AsyncResultStatus.Succeeded) { allow(); return; }
-            try { step(result.value); } catch (e) { allow(); }
+            if (finished) { return; }
+            try {
+                if (result.status === Office.AsyncResultStatus.Succeeded) { step(result.value); }
+            } catch (e) { /* not known */ }
+            waiting -= 1;
+            if (waiting === 0) { decide(); }
         };
     }
     function domain(address) { return String(address || '').split('@').pop().toLowerCase(); }
@@ -39,23 +46,36 @@ function onMessageSendHandler(event) {
         return found;
     }
 
-    function decide(more) {
+    function addList(list) {
+        recipients = recipients.concat(list);
+        listsRead += 1;
+    }
+
+    function decide() {
         var found;
-        recipients = recipients.concat(more);
-        waiting -= 1;
-        if (waiting > 0) { return; }
-        found = outsiders(recipients);
-        if (found.length) { ask(found); } else { allow(); }
+        if (finished) { return; }
+        try {
+            found = outsiders(recipients);
+            if (found.length) { ask(found); } else if (listsRead === 3) { allow(); } else { askUnknown(); }
+        } catch (e) { askUnknown(); }
     }
 
     function ask(found) {
         var shown = found.slice(0, 2).join(', ').substring(0, 200);
         var more = '';
+        var state = 'encryption is not turned on';
         if (found.length > 2) { more = ' and ' + (found.length - 2) + ' more'; }
+        if (!headersRead) { state = 'we could not check in time whether encryption is on'; }
+        stop('It is going outside your company to ' + shown + more + ', and ' + state + '.');
+    }
+    function askUnknown() {
+        stop('We could not check in time whether it is going outside your company without encryption.');
+    }
+    function stop(reason) {
         finish({
             allowEvent: false,
-            errorMessage: 'Do you want to encrypt this message? It is going outside your company to ' + shown + more +
-                ', and encryption is not turned on in the add-in.',
+            errorMessage: 'Your message has not been sent yet. ' + reason +
+                ' Click "Choose encryption" to protect it, or "Send Anyway" to send it as it is.',
             cancelLabel: 'Choose encryption',
             commandId: 'msgComposeOpenPaneButton'
         });
@@ -64,16 +84,16 @@ function onMessageSendHandler(event) {
     try {
         if (Office.context.roamingSettings.get('sendPrompt') === 'off') { allow(); return; }
         // Asked all at once, because each question to Outlook takes time. Decides when all four have answered.
-        item.internetHeaders.getAsync(['x-encryptmethod'], safely(function (headers) {
+        item.internetHeaders.getAsync(['x-encryptmethod'], answered(function (headers) {
             var name;
+            headersRead = true;
             for (name in headers) { if (headers[name]) { allow(); return; } }
-            decide([]);
         }));
-        item.to.getAsync(safely(decide));
-        item.cc.getAsync(safely(decide));
-        item.bcc.getAsync(safely(decide));
+        item.to.getAsync(answered(addList));
+        item.cc.getAsync(answered(addList));
+        item.bcc.getAsync(answered(addList));
     } catch (e) {
-        allow();
+        askUnknown();
     }
 }
 
