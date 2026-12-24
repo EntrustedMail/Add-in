@@ -5,7 +5,7 @@
     <meta http-equiv="X-UA-Compatible" content="IE=Edge" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>EntrustedMail Encryption</title>
-    <link rel="stylesheet" href="pane.css?v=3.6.0" />
+    <link rel="stylesheet" href="pane.css?v=3.7.0" />
     <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
 </head>
 <body>
@@ -40,6 +40,10 @@
             <legend>How should the recipient get it?</legend>
             <div id="methods"></div>
         </fieldset>
+        <div class="send" id="sendRow" hidden>
+            <button type="button" id="sendNow">Send encrypted message</button>
+            <p class="hint" id="sendHint" role="status"></p>
+        </div>
         <button type="button" class="link" id="turnOff" hidden>Turn off encryption</button>
 
         <section class="options" id="options">
@@ -72,6 +76,6 @@
     <p class="notice" id="notice">Loading&hellip;</p>
 
     <script src="config.js?v=3.3.0"></script>
-    <script src="pane.js?v=3.6.0"></script>
+    <script src="pane.js?v=3.7.0"></script>
 </body>
 </html>

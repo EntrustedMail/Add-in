@@ -41,6 +41,7 @@
     var failed = false;
     // True when the person came here from the question Outlook asks on Send (launchevent.js).
     var fromSend = false;
+    var sending = false;
     // The person's own starting choices, or null. Kept in their mailbox (roaming settings).
     var defaults = null;
 
@@ -153,9 +154,9 @@
             setStatus('Check before you send', !saved ? 'Outlook did not say whether encryption is on.'
                 : on ? 'This draft is still set to ' + METHODS[saved.method].name + '.' : 'Encryption is not on for this message.');
         } else if (on) {
-            setStatus('Encryption is on', 'Sending by ' + METHODS[saved.method].name + '.' + (fromSend ? ' Now press Send again.' : ''));
+            setStatus('Encryption is on', 'Sending by ' + METHODS[saved.method].name + '.' + (fromSend ? (canSend() ? ' Your message has not been sent yet.' : ' Now press Send again.') : ''));
         } else if (fromSend) {
-            setStatus('Your message has not been sent', 'Pick a method below, then press Send again.');
+            setStatus('Your message has not been sent', canSend() ? 'Pick a method below, then send it.' : 'Pick a method below, then press Send again.');
         } else {
             setStatus('No encryption selected', 'Pick a method to turn it on.');
         }
@@ -163,7 +164,12 @@
         el('error').hidden = !failed;
         el('errorText').textContent = 'Outlook could not save your last change to this message.';
 
-        el('turnOff').hidden = !choice && !on;
+        // Only for a person who has already pressed Send once, and only when the draft really is set to encrypt.
+        el('sendRow').hidden = !(fromSend && on && !busy && !failed && canSend());
+        el('sendNow').disabled = sending;
+        // Nothing may change the headers while Outlook is sending.
+        el('methodGroup').disabled = sending;
+        el('turnOff').hidden = sending || (!choice && !on);
         // Always shown, so people know they exist; greyed out when the method cannot use them.
         setRow('rowDays', 'days', choice && choice.portalOptions);
         setRow('rowReceipt', 'receipt', choice && choice.portalOptions);
@@ -207,6 +213,7 @@
     }
 
     function setRow(row, control, enabled) {
+        enabled = enabled && !sending;
         el(control).disabled = !enabled;
         el(row).className = 'row' + (enabled ? '' : ' disabled');
     }
@@ -265,6 +272,7 @@
         el('receipt').onchange = function () { wanted.receipt = this.checked ? 'Y' : 'N'; save(); };
         el('notify').onchange = function () { wanted.notify = this.checked ? 'Y' : 'N'; save(); };
         el('retry').onclick = save;
+        el('sendNow').onclick = sendNow;
         el('turnOff').onclick = function () { wanted = emptyState(); save(); };
         el('saveDefault').onclick = function () { defaults = copy(wanted); keepSetting('defaults', defaults); render(); };
         el('clearDefault').onclick = function () { defaults = null; keepSetting('defaults', null); render(); };
@@ -294,6 +302,33 @@
             el('upgrade').hidden = true;
             keepSetting('upgradeNotice', config.upgradeNotice);
         };
+    }
+
+    // Outlook lets add-ins send from requirement set 1.15.
+    function canSend() {
+        return Office.context.requirements.isSetSupported('Mailbox', '1.15') && !!Office.context.mailbox.item.sendAsync;
+    }
+
+    function sendNow() {
+        var timer;
+        if (sending) { return; }
+        sending = true;
+        el('sendHint').textContent = 'Sending\u2026';
+        render();
+        function notSent() {
+            clearTimeout(timer);
+            if (!sending) { return; }
+            sending = false;
+            el('sendHint').textContent = 'Outlook has not confirmed the send. If your message is still open, press Send in the message window.';
+            render();
+        }
+        timer = setTimeout(notSent, TIMEOUT_MS);
+        // When it works, Outlook closes the message and this pane with it.
+        try {
+            Office.context.mailbox.item.sendAsync(function (result) {
+                if (result.status !== Office.AsyncResultStatus.Succeeded) { notSent(); }
+            });
+        } catch (e) { notSent(); }
     }
 
     // Puts the keyboard on the first method, without picking it.
