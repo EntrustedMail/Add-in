@@ -58,7 +58,7 @@ function onMessageSendHandler(event) {
         var more = '';
         if (found.length > 2) { more = ' and ' + (found.length - 2) + ' more'; }
         var content = describeFound(findSensitive(text.join('\n')));
-        if (headersRead && content) { stop('It looks like it contains ' + content + ', and it is going outside your company without encryption, to ' + shown + more + '.'); }
+        if (headersRead && content) { stop('It looks like it contains ' + content + ', and it is going outside your company without encryption, to ' + shown + more + '.', 'It looks like it contains ' + content); }
         else if (headersRead) { stop('It is going outside your company without encryption, to ' + shown + more + '.'); }
         else { stop('It is going outside your company to ' + shown + more + ', and we could not check in time whether encryption is on.'); }
     }
@@ -76,16 +76,21 @@ function onMessageSendHandler(event) {
     function askUnknown() {
         stop('We could not check in time whether it is going outside your company without encryption.');
     }
-    function stop(reason) {
-        finish({
+    // warning: the part of the reason to show in bold, where Outlook can.
+    function stop(reason, warning) {
+        var message = 'Your message has not been sent yet. ' + reason +
+            ' To protect it, click "Choose encryption", pick a method, then send it.';
+        var answer = {
             allowEvent: false,
-            errorMessage: 'Your message has not been sent yet. ' + reason +
-                ' To protect it, click "Choose encryption", pick a method, then send it.',
+            errorMessage: message,
             cancelLabel: 'Choose encryption',
             commandId: 'msgComposeOpenPaneButton',
             // Tells the pane why it was opened, so it can say what to do next.
             contextData: '{"fromSend":true}'
-        });
+        };
+        // An address can hold signs that Markdown reads as formatting. Then only the plain text is given.
+        if (warning && !/[*`\\\[\]<>~|#]/.test(message)) { answer.errorMessageMarkdown = message.replace(warning, '**' + RED_DOT + warning + '**'); }
+        finish(answer);
     }
 
     try {
@@ -136,6 +141,11 @@ function outsiders(list) {
     }
     return found;
 }
+
+// Outlook gives the bar no colours or bold, so a circle shows how serious it is:
+// yellow for an outside address, red when the text also looks sensitive.
+var YELLOW_DOT = '\uD83D\uDFE1 ';
+var RED_DOT = '\uD83D\uDD34 ';
 
 // ---- What the text contains ----
 // The same rules as our mail gateway at its "Standard" level, for Social Security and card numbers. The gateway also
@@ -247,7 +257,7 @@ function readText(item, add) {
 
 // Notes what the add-in did on this computer, for the diagnostics report in Help. No addresses and no message content.
 // Classic Outlook on Windows has no storage here, and then nothing is noted.
-var VERSION = '3.16.0';
+var VERSION = '3.17.0';
 function note(text) {
     var list;
     try {
@@ -304,7 +314,7 @@ function updateReminder(why, done) {
 
     function show() {
         var content;
-        var message = 'This message is going outside your company without encryption.';
+        var message = YELLOW_DOT + 'This message is going outside your company without encryption.';
         var action = 'Choose encryption';
         if (inactive) { action = 'See details'; }
         if ((encrypted && !inactive) || !outsiders(recipients).length) {
@@ -315,7 +325,7 @@ function updateReminder(why, done) {
         }
         if (!inactive) { content = describeFound(findSensitive(text.join('\n'))); }
         if (inactive) { message = 'Encryption is not available: your company\'s service is not active. Ask your IT team.'; }
-        if (content) { message = 'This looks like it contains ' + content + '. Encrypt it?'; }
+        if (content) { message = RED_DOT + 'This looks like it contains ' + content + '. Encrypt it?'; }
         item.notificationMessages.replaceAsync('notEncrypted', {
             type: Office.MailboxEnums.ItemNotificationMessageType.InsightMessage,
             message: message,
