@@ -7,5 +7,12 @@ window.ADDIN_CONFIG = {
     upgradeNotice: '3.3',
     // Shown at the bottom of Help. Leave them out to hide both links.
     privacyUrl: 'https://entrustedmail.com/privacy-policy/',
-    termsUrl: 'https://entrustedmail.com/our-service-agreement/'
+    termsUrl: 'https://entrustedmail.com/our-service-agreement/',
+    // Where to read what the customer's admin set in the portal (lookup.js). Without a url nothing is looked up.
+    lookup: {
+        clientId: '8afc3d4f-1ba0-4a6c-a343-80f06dacfe47',
+        tenant: '9b18bc28-0df7-4445-91f8-1f83d39e61fe',
+        scope: 'api://8afc3d4f-1ba0-4a6c-a343-80f06dacfe47/Settings.Read',
+        url: ''
+    }
 };

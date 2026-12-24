@@ -5,7 +5,7 @@
     <meta http-equiv="X-UA-Compatible" content="IE=Edge" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>EntrustedMail Encryption</title>
-    <link rel="stylesheet" href="pane.css?v=3.12.0" />
+    <link rel="stylesheet" href="pane.css?v=3.13.0" />
     <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
 </head>
 <body>
@@ -125,6 +125,7 @@
                 <label for="days">Message expires</label>
                 <select id="days"></select>
             </div>
+            <p class="hint" id="daysHint" hidden></p>
             <label class="row" id="rowReceipt">
                 <span>Tell me when it's opened</span>
                 <input type="checkbox" class="switch" id="receipt" />
@@ -142,13 +143,15 @@
                 <span>Ask me before I send outside my company without encryption</span>
                 <input type="checkbox" class="switch" id="prompt" />
             </label>
+            <p class="hint" id="promptHint" hidden>Your company sets this for everyone.</p>
         </section>
     </main>
 
     <p class="notice" id="notice">Loading&hellip;</p>
     </div>
 
-    <script src="config.js?v=3.12.0"></script>
-    <script src="pane.js?v=3.12.0"></script>
+    <script src="config.js?v=3.13.0"></script>
+    <script src="lookup.js?v=3.13.0"></script>
+    <script src="pane.js?v=3.13.0"></script>
 </body>
 </html>

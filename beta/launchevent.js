@@ -68,7 +68,7 @@ function onMessageSendHandler(event) {
     }
 
     try {
-        if (Office.context.roamingSettings.get('sendPrompt') === 'off') { allow(); return; }
+        if (reminderIsOff()) { allow(); return; }
         // Asked all at once, because each question to Outlook takes time. Decides when all four have answered.
         item.internetHeaders.getAsync(['x-encryptmethod'], answered(function (headers) {
             var name;
@@ -81,6 +81,15 @@ function onMessageSendHandler(event) {
     } catch (e) {
         askUnknown();
     }
+}
+
+// The admin's choice (kept by the pane, see lookup.js) goes before the person's own.
+function reminderIsOff() {
+    var settings = Office.context.roamingSettings;
+    var admin = settings.get('adminSettings');
+    if (admin && admin.prompt === 'on') { return false; }
+    if (admin && admin.prompt === 'off') { return true; }
+    return settings.get('sendPrompt') === 'off';
 }
 
 function addressDomain(address) { return String(address || '').split('@').pop().toLowerCase(); }
@@ -147,7 +156,7 @@ function updateReminder(event) {
     }
 
     try {
-        if (Office.context.roamingSettings.get('sendPrompt') === 'off') { finish(); return; }
+        if (reminderIsOff()) { finish(); return; }
         item.internetHeaders.getAsync(['x-encryptmethod'], answered(function (headers) {
             var name;
             for (name in headers) { if (headers[name]) { encrypted = true; } }
