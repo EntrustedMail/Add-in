@@ -319,11 +319,14 @@
     function showUpgradeNotice() {
         var settings = Office.context.roamingSettings;
         if (!config.upgradeNotice || !settings || settings.get('upgradeNotice') === config.upgradeNotice) { return; }
+        el('welcomeSend').hidden = !canSend();
+        el('welcomePrompt').hidden = el('rowPrompt').hidden;
         el('upgrade').hidden = false;
         el('upgradeOk').onclick = function () {
             el('upgrade').hidden = true;
             keepSetting('upgradeNotice', config.upgradeNotice);
         };
+        el('upgradeHelp').onclick = function () { showHelp(true); };
     }
 
     // Outlook lets add-ins send from requirement set 1.15.
@@ -553,6 +556,11 @@
 
     el('brand').textContent = config.brand;
     buildHelp();
+    if (config.privacyUrl && config.termsUrl) {
+        el('privacyLink').href = config.privacyUrl;
+        el('termsLink').href = config.termsUrl;
+        el('legal').hidden = false;
+    }
     if (window.Office) { Office.onReady(start); }
     else { stop('Outlook could not load the add-in. Check your connection, then close this pane and open it again.'); }
 }());

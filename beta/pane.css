@@ -12,6 +12,11 @@ button, select, input { font: inherit; color: inherit; }
 .upgrade { margin-bottom: 14px; padding: 12px; border: 1px solid #1d5a9c; border-radius: 6px; background: #eaf2fa; }
 .upgrade h2 { margin: 0 0 4px; font-size: 15px; }
 .upgrade p { margin: 0 0 10px; }
+.upgrade ul { margin: 0 0 10px; padding-left: 18px; }
+.upgrade li { margin-bottom: 4px; }
+.upgrade button.link { margin-left: 12px; padding: 6px 0; background: none; color: #1d5a9c; font-weight: 400; }
+.legal { margin: 18px 0 0; }
+.legal .link { display: inline-block; margin-right: 14px; }
 .upgrade button { padding: 6px 16px; border: 0; border-radius: 4px; background: #1d5a9c; color: #fff; font-weight: 600; cursor: pointer; }
 
 .status { display: flex; align-items: center; padding: 12px; border-radius: 6px; background: #f1f4f3; }
@@ -102,7 +107,7 @@ label.row { cursor: pointer; }
 .dark, .dark .row select, .dark .error button { background: #1f2423; color: #eef3f1; }
 .dark .top, .dark .options, .dark .help-page h2 { border-color: #3a4341; }
 .dark .fold::after { border-color: #7db8e8; }
-.dark .link { color: #7db8e8; }
+.dark .link, .dark .upgrade button.link { color: #7db8e8; }
 .dark .upgrade { border-color: #7db8e8; background: #1b3247; }
 .dark .countdown { border-color: #7db8e8; background: #1b3247; }
 .dark .status { background: #2b3230; }
