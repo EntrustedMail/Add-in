@@ -172,6 +172,7 @@
 
         status.className = 'status ' + (on && !busy && !failed && !inactive ? 'on' : inactive || ((fromSend || sensitive || outside) && !choice && !failed) ? 'off unsent' : 'off');
         if (sensitive && !on && !choice && !busy && !failed && !inactive) { status.className = 'status off unsent alert'; }
+        status.title = statusTip(status.className);
         // Points at the methods for as long as nothing is picked.
         el('methodGroup').className = 'methods' + (choice || on || busy || inactive ? '' : ' choose');
         if (busy) {
@@ -271,6 +272,13 @@
         return names.join(' and ') || 'other methods';
     }
 
+    function statusTip(look) {
+        if (look.indexOf('alert') >= 0) { return 'Red: the text looks sensitive and the message is not encrypted. What was found is not stored or sent anywhere.'; }
+        if (serviceIsOff()) { return ''; }
+        if (outside && look.indexOf('unsent') >= 0) { return 'Yellow: at least one recipient is outside your company and the message is not encrypted.'; }
+        return look.indexOf(' on') >= 0 ? 'Your message is encrypted when you send it.' : '';
+    }
+
     function setStatus(title, body) {
         el('statusTitle').textContent = title;
         el('statusBody').textContent = body;
@@ -291,6 +299,7 @@
             el('sendHint').textContent = '';
             save();
         }));
+        el('m-' + key).parentNode.title = METHODS[key].help;
     }
 
     function methodCard(id, group, title, description, onPick) {
