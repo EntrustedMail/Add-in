@@ -108,9 +108,9 @@ function outsiders(list) {
     return found;
 }
 
-// Notes what the add-in did on this computer, for "Send diagnostics" in Help. No addresses and no message content.
+// Notes what the add-in did on this computer, for the diagnostics report in Help. No addresses and no message content.
 // Classic Outlook on Windows has no storage here, and then nothing is noted.
-var VERSION = '3.14.0';
+var VERSION = '3.14.1';
 function note(text) {
     var list;
     try {

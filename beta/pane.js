@@ -456,7 +456,6 @@
         el('helpBack').onclick = function () { showHelp(false); };
         el('version').textContent = 'Version ' + config.version;
         el('diagCopy').onclick = copyDiagnostics;
-        el('diagSend').onclick = function () { el('diagHint').textContent = 'If no email opened, select Copy and paste it in an email to ' + config.supportEmail + '.'; };
     }
 
     // One part open at a time, so the page stays short.
@@ -516,17 +515,8 @@
     }
 
     function showDiagnostics() {
-        var lines = diagnosticLines().concat('Recent activity:'), recent = activity(), link;
-        function address(count) {
-            return 'mailto:' + config.supportEmail + '?subject=' + encodeURIComponent('Outlook add-in diagnostics') + '&body=' +
-                encodeURIComponent('What went wrong:\r\n\r\n\r\n--- Diagnostics ---\r\n' + lines.concat(recent.slice(-count)).join('\r\n'));
-        }
-        el('diagnostics').value = lines.concat(recent).join('\n');
-        // Windows cuts off or refuses longer mail links, so the oldest activity goes first.
-        link = recent.length;
-        while (link > 1 && address(link).length > 2000) { link--; }
-        el('diagSend').href = address(link);
-        el('diagHint').textContent = 'You can read the email and add a note before you send it.';
+        el('diagnostics').value = diagnosticLines().concat('Recent activity:', activity()).join('\n');
+        el('diagHint').textContent = '';
     }
 
     function copyDiagnostics() {
@@ -534,7 +524,7 @@
         el('diagnostics').focus();
         el('diagnostics').select();
         try { copied = document.execCommand('copy'); } catch (e) { /* not allowed */ }
-        el('diagHint').textContent = (copied ? 'Copied. Paste' : 'Press Ctrl+C to copy, then paste') + ' it in an email to ' + config.supportEmail + '.';
+        el('diagHint').textContent = (copied ? 'Copied. Paste' : 'Press Ctrl+C to copy, then paste') + ' it in your reply to your IT team.';
     }
 
     // Covers the pane without changing anything on the message.
