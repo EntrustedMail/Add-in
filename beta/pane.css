@@ -8,8 +8,6 @@ button, select, input { font: inherit; color: inherit; }
 .top { display: flex; align-items: center; padding: 10px 16px; border-bottom: 1px solid #e3e8e6; }
 .top img { flex: none; margin-right: 8px; }
 .brand { flex: 1; min-width: 0; font-weight: 600; font-size: 15px; }
-a { color: #1d5a9c; }
-.help { flex: none; }
 
 .upgrade { margin-bottom: 14px; padding: 12px; border: 1px solid #1d5a9c; border-radius: 6px; background: #eaf2fa; }
 .upgrade h2 { margin: 0 0 4px; font-size: 15px; }
@@ -57,6 +55,16 @@ legend, h2 { margin: 0 0 8px; padding: 0; font-size: 14px; font-weight: 600; }
 
 .link { padding: 4px 0; border: 0; background: none; color: #1d5a9c; text-decoration: underline; cursor: pointer; }
 
+.help-page { padding: 14px 16px 24px; }
+.help-page h1 { margin: 0 0 8px; font-size: 16px; font-weight: 600; }
+.help-page h2 { margin: 18px 0 8px; padding-top: 14px; border-top: 1px solid #e3e8e6; font-size: 15px; }
+.help-page ol { margin: 0; padding-left: 20px; }
+.help-page li { margin-bottom: 4px; }
+.help-page dl { margin: 0; }
+.help-page dt { font-weight: 600; }
+.help-page dd { margin: 0 0 10px; color: #46534f; }
+.back { margin-top: 8px; padding: 7px 16px; border: 0; border-radius: 4px; background: #1d5a9c; color: #fff; font-weight: 600; cursor: pointer; }
+
 .options { margin-top: 18px; padding-top: 16px; border-top: 1px solid #e3e8e6; }
 .row { display: flex; align-items: center; justify-content: space-between; min-height: 40px; }
 label.row { cursor: pointer; }
@@ -82,8 +90,8 @@ label.row { cursor: pointer; }
 /* Dark Outlook themes */
 .dark { color-scheme: dark; }
 .dark, .dark .row select, .dark .error button { background: #1f2423; color: #eef3f1; }
-.dark .top, .dark .options { border-color: #3a4341; }
-.dark a, .dark .link { color: #7db8e8; }
+.dark .top, .dark .options, .dark .help-page h2 { border-color: #3a4341; }
+.dark .link { color: #7db8e8; }
 .dark .upgrade { border-color: #7db8e8; background: #1b3247; }
 .dark .status { background: #2b3230; }
 .dark .status-icon { background: #3d4744; color: #dbe5e1; }
@@ -101,7 +109,7 @@ label.row { cursor: pointer; }
 .dark .switch::after { background: #9aa8a3; }
 .dark .switch:checked { background: #7db8e8; border-color: #7db8e8; }
 .dark .switch:checked::after { background: #1f2423; }
-.dark .hint, .dark .row.disabled { color: #b4c1bd; }
+.dark .hint, .dark .row.disabled, .dark .help-page dd { color: #b4c1bd; }
 .dark .error { background: #3b1f1d; border-color: #e58a83; color: #ffd9d6; }
 .dark :focus { outline-color: #7db8e8; }
 

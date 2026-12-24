@@ -11,18 +11,21 @@
         portal: {
             name: 'Secure Portal',
             text: 'Recipient signs in to read it. The most secure method.',
+            help: 'The message stays in the portal. The recipient gets an email with a link and signs in to read it. The first time, they create a password. Best for highly sensitive messages.',
             headers: { 'x-encryptmethod': 'secureportal', 'x-encryptplugin': 'yes' },
             portalOptions: true
         },
         easy: {
             name: 'Easy-Secure',
             text: 'Recipient opens it with one click, from a unique link.',
+            help: 'The recipient gets an email with their own link, which opens the message in a web browser. No account or password is needed. Best for people you write to only now and then.',
             headers: { 'x-encryptmethod': 'secureportal', 'X-easy-secure': 'Y', 'x-encryptplugin': 'yes' },
             portalOptions: true
         },
         tls: {
             name: 'TLS Verify',
             text: 'Recipient reads it in their own inbox. Delivered only over a verified, compliant TLS connection.',
+            help: 'The message arrives in the recipient\u2019s own inbox. It is delivered only over a verified, compliant TLS connection, using TLS 1.2 or 1.3. If their mail server does not pass the check, the message goes by a portal method instead. Best for businesses you write to often.',
             headers: { 'x-encryptmethod': 'verifyopportunistic', 'x-em-encrypt': 'yes', 'x-em-verification': 'verify', 'x-encryptplugin': 'yes' },
             portalOptions: false
         }
@@ -331,6 +334,32 @@
         } catch (e) { notSent(); }
     }
 
+    function addHelp(title, text) {
+        var dt = document.createElement('dt'), dd = document.createElement('dd');
+        dt.textContent = title;
+        dd.textContent = text;
+        el('helpMethods').appendChild(dt);
+        el('helpMethods').appendChild(dd);
+    }
+
+    function buildHelp() {
+        var i;
+        for (i = 0; i < config.methods.length; i++) { addHelp(METHODS[config.methods[i]].name, METHODS[config.methods[i]].help); }
+        el('helpExpires').textContent = 'After this many days the recipient can no longer open the message. This and the opened notice work only with ' + portalMethodNames() + '.';
+        el('help').onclick = function () { showHelp(el('helpPage').hidden); };
+        el('helpBack').onclick = function () { showHelp(false); };
+    }
+
+    // Covers the pane without changing anything on the message.
+    function showHelp(open) {
+        el('helpPage').hidden = !open;
+        el('home').hidden = open;
+        el('help').textContent = open ? 'Close help' : 'Help';
+        el('help').setAttribute('aria-expanded', String(open));
+        el(open ? 'helpTitle' : 'help').focus();
+        window.scrollTo(0, 0);
+    }
+
     // Puts the keyboard on the first method, without picking it.
     function focusMethods() {
         var first = el('m-' + config.methods[0]);
@@ -341,6 +370,7 @@
     function cameFromSend(data) {
         if (String(data || '').indexOf('fromSend') < 0) { return; }
         fromSend = true;
+        if (!el('helpPage').hidden) { showHelp(false); }
         el('upgrade').hidden = true;
         render();
         focusMethods();
@@ -399,7 +429,7 @@
     }
 
     el('brand').textContent = config.brand;
-    el('help').href = config.helpUrl;
+    buildHelp();
     if (window.Office) { Office.onReady(start); }
     else { stop('Outlook could not load the add-in. Check your connection, then close this pane and open it again.'); }
 }());
