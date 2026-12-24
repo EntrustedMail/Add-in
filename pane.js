@@ -35,7 +35,7 @@
     var EXPIRY_DAYS = ['1', '2', '3', '4', '5', '6', '7', '10', '15', '20', '25', '30', '45', '60', '90', '120', '180'];
     var TIMEOUT_MS = 15000;
     var UNDO_SECONDS = 5;
-    var HELP_PARTS = 4;
+    var HELP_PARTS = 5;
 
     // wanted: what the person picked. saved: what is really on the draft.
     // receipt and notify are '' (never touched, no header), 'Y' or 'N'.
@@ -402,6 +402,10 @@
         for (i = 1; i <= HELP_PARTS; i++) { el('fold' + i).onclick = foldHelp; }
         el('help').onclick = function () { showHelp(el('helpPage').hidden); };
         el('helpBack').onclick = function () { showHelp(false); };
+        el('version').textContent = 'Version ' + config.version;
+        el('diagCopy').onclick = copyDiagnostics;
+        if (!config.supportEmail) { el('fold5').parentNode.hidden = true; }
+        el('diagSend').onclick = function () { el('diagHint').textContent = 'If no email opened, select Copy and paste it in an email to ' + config.supportEmail + '.'; };
     }
 
     // One part open at a time, so the page stays short.
@@ -412,6 +416,60 @@
             el('fold' + i).setAttribute('aria-expanded', String(open));
             el('part' + i).hidden = !open;
         }
+        if (opening && this.id === 'fold5') { showDiagnostics(); }
+    }
+
+    function mailboxVersion() {
+        var minor;
+        for (minor = 20; minor > 0; minor--) {
+            if (Office.context.requirements.isSetSupported('Mailbox', '1.' + minor)) { return '1.' + minor; }
+        }
+        return 'unknown';
+    }
+
+    // One thing Outlook can't tell must not hide the rest.
+    function ask(read) {
+        var value;
+        try { value = read(); } catch (e) { /* not known */ }
+        return value === undefined || value === null || value === '' ? 'unknown' : String(value);
+    }
+
+    function describe(s) {
+        if (!s || !s.method) { return 'none'; }
+        return METHODS[s.method].name + (s.days ? ', ' + s.days + ' days' : '') + (s.receipt === 'Y' ? ', opened notice' : '') +
+            (s.notify === 'Y' ? ', confirmation' : '');
+    }
+
+    // Only facts about the add-in and Outlook. Never the message, its subject or any address.
+    function diagnosticLines() {
+        var context = window.Office && Office.context || {};
+        return [
+            'Add-in: ' + config.brand + ' ' + config.version,
+            'Time: ' + new Date().toString(),
+            'Outlook: ' + ask(function () { return context.mailbox.diagnostics.hostName; }) + ' ' + ask(function () { return context.mailbox.diagnostics.hostVersion; }),
+            'Runs on: ' + ask(function () { return context.diagnostics.platform; }) + ', account ' + ask(function () { return context.mailbox.userProfile.accountType; }),
+            'Outlook features: Mailbox ' + ask(mailboxVersion),
+            'Language: ' + ask(function () { return context.displayLanguage; }),
+            'Browser: ' + navigator.userAgent,
+            'Encryption on this message: ' + describe(saved) + (failed ? ' (last change was not saved)' : ''),
+            'Saved default: ' + describe(defaults)
+        ];
+    }
+
+    function showDiagnostics() {
+        var lines = diagnosticLines();
+        el('diagnostics').value = lines.join('\n');
+        el('diagSend').href = 'mailto:' + config.supportEmail + '?subject=' + encodeURIComponent('Outlook add-in diagnostics') + '&body=' +
+            encodeURIComponent('What went wrong:\r\n\r\n\r\n--- Diagnostics ---\r\n' + lines.join('\r\n'));
+        el('diagHint').textContent = 'You can read the email and add a note before you send it.';
+    }
+
+    function copyDiagnostics() {
+        var copied = false;
+        el('diagnostics').focus();
+        el('diagnostics').select();
+        try { copied = document.execCommand('copy'); } catch (e) { /* not allowed */ }
+        el('diagHint').textContent = (copied ? 'Copied. Paste' : 'Press Ctrl+C to copy, then paste') + ' it in an email to ' + config.supportEmail + '.';
     }
 
     // Covers the pane without changing anything on the message.
