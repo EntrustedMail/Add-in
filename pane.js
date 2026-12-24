@@ -51,6 +51,10 @@
     var countdown;
     // The person's own starting choices, or null. Kept in their mailbox (roaming settings).
     var defaults = null;
+    // What the message looks like it contains, in words, or ''. Never the text itself.
+    var sensitive = '';
+    // True when somebody outside the company is among the recipients.
+    var outside = false;
 
     function emptyState() { return { method: '', days: '', receipt: '', notify: '' }; }
     function copy(s) { return { method: s.method, days: s.days, receipt: s.receipt, notify: s.notify }; }
@@ -158,7 +162,8 @@
             input.parentNode.className = 'method' + (input.checked ? ' selected' : '');
         }
 
-        status.className = 'status ' + (on && !busy && !failed ? 'on' : fromSend && !choice && !failed ? 'off unsent' : 'off');
+        status.className = 'status ' + (on && !busy && !failed ? 'on' : (fromSend || sensitive || outside) && !choice && !failed ? 'off unsent' : 'off');
+        if (sensitive && !on && !choice && !busy && !failed) { status.className = 'status off unsent alert'; }
         // Points at the methods for as long as nothing is picked.
         el('methodGroup').className = 'methods' + (choice || on || busy ? '' : ' choose');
         if (busy) {
@@ -169,9 +174,10 @@
         } else if (on) {
             setStatus('Encryption is on', 'Sending by ' + METHODS[saved.method].name + '.' + (fromSend ? (canSend() ? ' Your message has not been sent yet.' : ' Now press Send again.') : ''));
         } else if (fromSend) {
-            setStatus('Your message has not been sent', canSend() ? 'Pick a method below, then send it.' : 'Pick a method below, then press Send again.');
+            setStatus('Your message has not been sent', (sensitive ? 'It looks like it contains ' + sensitive + '. ' : '') + (canSend() ? 'Pick a method below, then send it.' : 'Pick a method below, then press Send again.'));
         } else {
-            setStatus('No encryption selected', 'Pick a method to turn it on.');
+            setStatus('No encryption selected', sensitive ? 'Your message looks like it contains ' + sensitive + '. Pick a method to protect it.'
+                : outside ? 'This message is going outside your company. Pick a method to protect it.' : 'Pick a method to turn it on.');
         }
 
         el('error').hidden = !failed;
@@ -495,6 +501,58 @@
     }
 
     // The send question passes a note to this pane. Older Outlook versions can't, and then the pane opens as usual.
+    // Outlook has no event for typing, so this looks at the subject and the text every three seconds while the pane is open.
+    // Only a hint: when Outlook doesn't answer, nothing is shown and the pane works as before.
+    function watchContent() {
+        var item = Office.context.mailbox.item;
+        function next() { setTimeout(look, 3000); }
+        function show(found, isOutside) {
+            if (found !== sensitive || isOutside !== outside) { sensitive = found; outside = isOutside; render(); }
+            next();
+        }
+        function look() {
+            // Nothing to say while encryption is on or being turned on, or when the reminders are off.
+            if (busy || sending || wanted.method || reminderIsOff()) { show('', false); return; }
+            try {
+                readRecipients(item, function (people) {
+                    var isOutside = hasOutsider(people);
+                    item.subject.getAsync(function (subject) {
+                        item.body.getAsync('text', function (body) {
+                            // A message that stays inside the company needs no warning.
+                            var found = people.length && !isOutside ? '' : describeFound(findSensitive([subject.value || '', body.value || ''].join('\n')));
+                            show(found, isOutside);
+                        });
+                    });
+                });
+            } catch (e) { /* this Outlook can't read the text */ }
+        }
+        look();
+    }
+    function readRecipients(item, done) {
+        var people = [];
+        function add(result) { people = people.concat(result.value || []); }
+        item.to.getAsync(function (to) {
+            add(to);
+            item.cc.getAsync(function (cc) {
+                add(cc);
+                item.bcc.getAsync(function (bcc) { add(bcc); done(people); });
+            });
+        });
+    }
+    // The same test as outsiders() in launchevent.js: 'user' and 'distributionList' are in the sender's own organization.
+    function hasOutsider(people) {
+        var own = addressDomain(Office.context.mailbox.userProfile.emailAddress), i, r;
+        for (i = 0; i < people.length; i++) {
+            r = people[i];
+            if (addressDomain(r.emailAddress) !== own && r.recipientType !== 'user' && r.recipientType !== 'distributionList') { return true; }
+        }
+        return false;
+    }
+    function addressDomain(address) { return String(address || '').split('@').pop().toLowerCase(); }
+    function reminderIsOff() {
+        return !!(Office.context.roamingSettings && Office.context.roamingSettings.get('sendPrompt') === 'off');
+    }
+
     function watchForSend() {
         var item = Office.context.mailbox.item;
         try {
@@ -604,11 +662,16 @@
             showUpgradeNotice();
             focusMethods();
             watchForSend();
+            watchContent();
         });
     }
 
     el('brand').textContent = config.brand;
     buildHelp();
+    if (config.learnMoreUrl) {
+        el('learnMoreLink').href = config.learnMoreUrl;
+        el('learnMore').hidden = false;
+    }
     if (config.privacyUrl && config.termsUrl) {
         el('privacyLink').href = config.privacyUrl;
         el('termsLink').href = config.termsUrl;
