@@ -5,16 +5,52 @@
     <meta http-equiv="X-UA-Compatible" content="IE=Edge" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>EntrustedMail Encryption</title>
-    <link rel="stylesheet" href="pane.css?v=3.7.0" />
+    <link rel="stylesheet" href="pane.css?v=3.8.0" />
     <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
 </head>
 <body>
     <header class="top">
         <img src="Icon80.png?v=3.3.0" width="28" height="28" alt="" />
         <span class="brand" id="brand"></span>
-        <a class="help" id="help" target="_blank" rel="noopener">Help</a>
+        <button type="button" class="link" id="help" aria-expanded="false" aria-controls="helpPage">Help</button>
     </header>
 
+    <section class="help-page" id="helpPage" aria-labelledby="helpTitle" hidden>
+        <h1 id="helpTitle" tabindex="-1">How to send an encrypted message</h1>
+        <ol>
+            <li>Write your message as usual.</li>
+            <li>Pick a method in this pane. It is saved to your message right away.</li>
+            <li>Check that the pane says "Encryption is on", then send.</li>
+        </ol>
+
+        <h2>Which method should I pick?</h2>
+        <dl id="helpMethods"></dl>
+
+        <h2>Options</h2>
+        <dl>
+            <dt>Message expires</dt>
+            <dd id="helpExpires"></dd>
+            <dt>Tell me when it's opened</dt>
+            <dd>You get an email when the recipient opens the message.</dd>
+            <dt>Confirm it was encrypted</dt>
+            <dd>You get an email saying how the message was delivered.</dd>
+            <dt>Save as my default</dt>
+            <dd>Your choices are set each time you open this pane on a new message.</dd>
+        </dl>
+
+        <h2>Common questions</h2>
+        <dl>
+            <dt>How do I send without encryption?</dt>
+            <dd>Select "Turn off encryption", then send. Your company's own rules may still encrypt some messages.</dd>
+            <dt>Outlook could not save my change. What now?</dt>
+            <dd>Select "Try again". Don't send until the pane says "Encryption is on".</dd>
+            <dt>Who can help me?</dt>
+            <dd>Ask your company's email administrator or IT support.</dd>
+        </dl>
+        <button type="button" class="back" id="helpBack">Back to my message</button>
+    </section>
+
+    <div id="home">
     <main id="app" hidden>
         <section class="upgrade" id="upgrade" aria-labelledby="upgradeTitle" hidden>
             <h2 id="upgradeTitle">Your encryption add-in has been upgraded</h2>
@@ -74,8 +110,9 @@
     </main>
 
     <p class="notice" id="notice">Loading&hellip;</p>
+    </div>
 
-    <script src="config.js?v=3.3.0"></script>
-    <script src="pane.js?v=3.7.0"></script>
+    <script src="config.js?v=3.8.0"></script>
+    <script src="pane.js?v=3.8.0"></script>
 </body>
 </html>
