@@ -11,6 +11,8 @@ function onMessageSendHandler(event) {
     var waiting = 6;
     var listsRead = 0;
     var headersRead = false;
+    var encrypted = false;
+    var inactive = false;
     // Outlook complains to the person after 5 seconds, so decide with what is known before that.
     var timer = setTimeout(decide, 4000);
 
@@ -45,6 +47,7 @@ function onMessageSendHandler(event) {
         var found;
         if (finished) { return; }
         try {
+            if (inactive) { decideInactive(); return; }
             found = outsiders(recipients);
             if (found.length) { ask(found); } else if (listsRead === 3) { allow(); } else { askUnknown(); }
         } catch (e) { askUnknown(); }
@@ -58,6 +61,17 @@ function onMessageSendHandler(event) {
         if (headersRead && content) { stop('It looks like it contains ' + content + ', and it is going outside your company without encryption, to ' + shown + more + '.'); }
         else if (headersRead) { stop('It is going outside your company without encryption, to ' + shown + more + '.'); }
         else { stop('It is going outside your company to ' + shown + more + ', and we could not check in time whether encryption is on.'); }
+    }
+    // The service is off, so there is nothing to choose. Only a message that is set to be encrypted needs a warning.
+    function decideInactive() {
+        if (headersRead && !encrypted) { allow(); return; }
+        if (listsRead === 3 && !outsiders(recipients).length) { allow(); return; }
+        finish({
+            allowEvent: false,
+            errorMessage: 'Your message has not been sent yet. Your company\'s encryption service is not active, so this message may not be encrypted. Ask your IT team before you send it.',
+            cancelLabel: 'Open encryption',
+            commandId: 'msgComposeOpenPaneButton'
+        });
     }
     function askUnknown() {
         stop('We could not check in time whether it is going outside your company without encryption.');
@@ -75,12 +89,14 @@ function onMessageSendHandler(event) {
     }
 
     try {
-        if (reminderIsOff()) { allow(); return; }
+        inactive = serviceIsOff();
+        if (reminderIsOff() && !inactive) { allow(); return; }
         // Asked all at once, because each question to Outlook takes time. Decides when all have answered.
         item.internetHeaders.getAsync(['x-encryptmethod'], answered(function (headers) {
             var name;
             headersRead = true;
-            for (name in headers) { if (headers[name]) { allow(); return; } }
+            for (name in headers) { if (headers[name]) { encrypted = true; } }
+            if (encrypted && !inactive) { allow(); }
         }));
         item.to.getAsync(answered(addList));
         item.cc.getAsync(answered(addList));
@@ -98,6 +114,12 @@ function reminderIsOff() {
     if (admin && admin.prompt === 'on') { return false; }
     if (admin && admin.prompt === 'off') { return true; }
     return settings.get('sendPrompt') === 'off';
+}
+
+// The customer's service is suspended or cancelled, as the portal last told the pane. Not known counts as active.
+function serviceIsOff() {
+    var admin = Office.context.roamingSettings.get('adminSettings');
+    return !!admin && admin.service === 'off';
 }
 
 function addressDomain(address) { return String(address || '').split('@').pop().toLowerCase(); }
@@ -225,7 +247,7 @@ function readText(item, add) {
 
 // Notes what the add-in did on this computer, for the diagnostics report in Help. No addresses and no message content.
 // Classic Outlook on Windows has no storage here, and then nothing is noted.
-var VERSION = '3.15.1';
+var VERSION = '3.16.0';
 function note(text) {
     var list;
     try {
@@ -249,6 +271,7 @@ function updateReminder(why, done) {
     var recipients = [];
     var text = [];
     var encrypted = false;
+    var inactive = false;
     var waiting = 6;
     var timer = setTimeout(function () { finish('no answer from Outlook'); }, 10000);
 
@@ -282,13 +305,16 @@ function updateReminder(why, done) {
     function show() {
         var content;
         var message = 'This message is going outside your company without encryption.';
-        if (encrypted || !outsiders(recipients).length) {
+        var action = 'Choose encryption';
+        if (inactive) { action = 'See details'; }
+        if ((encrypted && !inactive) || !outsiders(recipients).length) {
             // Not waited for: there is often no bar to remove.
             item.notificationMessages.removeAsync('notEncrypted', function () { });
             if (encrypted) { finish('encryption is on'); } else { finish('no bar needed, ' + recipients.length + ' recipients'); }
             return;
         }
-        content = describeFound(findSensitive(text.join('\n')));
+        if (!inactive) { content = describeFound(findSensitive(text.join('\n'))); }
+        if (inactive) { message = 'Encryption is not available: your company\'s service is not active. Ask your IT team.'; }
         if (content) { message = 'This looks like it contains ' + content + '. Encrypt it?'; }
         item.notificationMessages.replaceAsync('notEncrypted', {
             type: Office.MailboxEnums.ItemNotificationMessageType.InsightMessage,
@@ -296,7 +322,7 @@ function updateReminder(why, done) {
             icon: 'icon16',
             actions: [{
                 actionType: Office.MailboxEnums.ActionType.ShowTaskPane,
-                actionText: 'Choose encryption',
+                actionText: action,
                 commandId: 'msgComposeOpenPaneButton',
                 contextData: '{}'
             }]
@@ -306,7 +332,8 @@ function updateReminder(why, done) {
     }
 
     try {
-        if (reminderIsOff()) { finish('reminder is off'); return; }
+        inactive = serviceIsOff();
+        if (reminderIsOff() && !inactive) { finish('reminder is off'); return; }
         item.internetHeaders.getAsync(['x-encryptmethod'], answered(function (headers) {
             var name;
             for (name in headers) { if (headers[name]) { encrypted = true; } }
@@ -410,8 +437,10 @@ function onNewPhoneMessageHandler(event) {
         headers = Office.context.roamingSettings.get('phoneHeaders');
         if (!headers) { finish(); return; }
         Office.context.mailbox.item.internetHeaders.setAsync(headers, function (result) {
-            if (result.status === Office.AsyncResultStatus.Succeeded) { say('This message will be sent encrypted.'); }
-            else { failed(); }
+            if (result.status !== Office.AsyncResultStatus.Succeeded) { failed(); }
+            // Still set: what is known here can be out of date, and the gateway decides.
+            else if (serviceIsOff()) { say('Your company\'s encryption service is not active. This message may NOT be encrypted.'); }
+            else { say('This message will be sent encrypted.'); }
         });
     } catch (e) { failed(); }
 }

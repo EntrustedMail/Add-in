@@ -21,7 +21,9 @@
             min: days(answer.storemessagemin),
             prompt: oneOf(answer.addinsendprompt, ['user', 'on', 'off']),
             // 'off' means nobody can forward this customer's portal messages.
-            forward: oneOf(answer.forward, ['on', 'off'])
+            forward: oneOf(answer.forward, ['on', 'off']),
+            // 'off' means this customer's service is suspended or cancelled.
+            service: oneOf(answer.service, ['on', 'off'])
         };
     }
 
