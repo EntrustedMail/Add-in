@@ -149,8 +149,12 @@
         try { Office.context.mailbox.item.notificationMessages.removeAsync('notEncrypted'); } catch (e) { /* there is no bar */ }
     }
 
+    // The customer's service is suspended or cancelled. Not known counts as active.
+    function serviceIsOff() { return !!admin && admin.service === 'off'; }
+
     function render() {
         var on = !!(saved && saved.method);
+        var inactive = serviceIsOff();
         var choice = METHODS[wanted.method];
         var key, input, i;
         var status = el('status');
@@ -162,14 +166,17 @@
             input.parentNode.className = 'method' + (input.checked ? ' selected' : '');
         }
 
-        status.className = 'status ' + (on && !busy && !failed ? 'on' : fromSend && !choice && !failed ? 'off unsent' : 'off');
+        status.className = 'status ' + (on && !busy && !failed && !inactive ? 'on' : inactive || (fromSend && !choice && !failed) ? 'off unsent' : 'off');
         // Points at the methods for as long as nothing is picked.
-        el('methodGroup').className = 'methods' + (choice || on || busy ? '' : ' choose');
+        el('methodGroup').className = 'methods' + (choice || on || busy || inactive ? '' : ' choose');
         if (busy) {
             setStatus(choice ? 'Turning on encryption\u2026' : 'Turning off encryption\u2026', 'Wait a moment before you send.');
         } else if (failed) {
             setStatus('Check before you send', !saved ? 'Outlook did not say whether encryption is on.'
                 : on ? 'This draft is still set to ' + METHODS[saved.method].name + '.' : 'Encryption is not on for this message.');
+        } else if (inactive) {
+            setStatus('Encryption is not available', 'Your company\u2019s ' + config.brand + ' service is not active. Ask your IT team or email administrator.' +
+                (on ? ' This message may not be encrypted if you send it.' : ''));
         } else if (on) {
             setStatus('Encryption is on', 'Sending by ' + METHODS[saved.method].name + '.' + (fromSend ? (canSend() ? ' Your message has not been sent yet.' : ' Now press Send again.') : ''));
         } else if (fromSend) {
@@ -182,17 +189,17 @@
         el('errorText').textContent = 'Outlook could not save your last change to this message.';
 
         // Only when the draft really is set to encrypt.
-        el('sendRow').hidden = !(on && !busy && !failed && canSend());
+        el('sendRow').hidden = !(on && !busy && !failed && !inactive && canSend());
         el('sendNow').disabled = sending;
         // Nothing may change the headers while Outlook is sending.
-        el('methodGroup').disabled = sending;
+        el('methodGroup').disabled = sending || inactive;
         el('turnOff').hidden = sending || (!choice && !on);
         // Always shown, so people know they exist; greyed out when the method cannot use them.
         setRow('rowDays', 'days', choice && choice.portalOptions && el('days').options.length > 1);
         setRow('rowReceipt', 'receipt', choice && choice.portalOptions);
         setRow('rowNotify', 'notify', choice);
         renderNoForward(choice);
-        el('optionsHint').hidden = !!(choice && choice.portalOptions);
+        el('optionsHint').hidden = inactive || !!(choice && choice.portalOptions);
         el('daysHint').hidden = !admin || !admin.sender;
         el('daysHint').textContent = !admin || !admin.sender ? ''
             : el('days').options.length > 1 ? 'Your company allows ' + allowedRange() + '.'
@@ -222,7 +229,7 @@
 
     function renderDefaults() {
         var isDefault = !!defaults && sameState(defaults, wanted);
-        el('defaults').hidden = !Office.context.roamingSettings || !(wanted.method || defaults);
+        el('defaults').hidden = !Office.context.roamingSettings || serviceIsOff() || !(wanted.method || defaults);
         el('defaultsText').hidden = !defaults;
         el('defaultsText').textContent = !defaults ? ''
             : isDefault ? 'These are your defaults. They are set each time you open this pane on a new message.'
@@ -245,7 +252,7 @@
     }
 
     function setRow(row, control, enabled) {
-        enabled = enabled && !sending;
+        enabled = enabled && !sending && !serviceIsOff();
         el(control).disabled = !enabled;
         el(row).className = 'row' + (enabled ? '' : ' disabled');
     }
@@ -519,7 +526,8 @@
             'Encryption on this message: ' + describe(saved) + (failed ? ' (last change was not saved)' : ''),
             'Saved default: ' + describe(defaults),
             'Reminder: ' + ask(function () { return context.roamingSettings.get('sendPrompt') === 'off' ? 'off' : 'on'; }) +
-                ', set by admin: ' + (admin && admin.prompt || 'no')
+                ', set by admin: ' + (admin && admin.prompt || 'no'),
+            'Service: ' + (!admin || !admin.service ? 'unknown' : serviceIsOff() ? 'not active' : 'active')
         ];
     }
 
@@ -678,7 +686,7 @@
             fillDays();
             defaults = fitDays(defaults);
             showPromptSwitch();
-            if (!saved.method && defaults) { wanted = copy(defaults); save(); }
+            if (!saved.method && defaults && !serviceIsOff()) { wanted = copy(defaults); save(); }
             else { render(); }
             showUpgradeNotice();
             focusMethods();
