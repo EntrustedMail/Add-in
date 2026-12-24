@@ -2,7 +2,7 @@
 window.ADDIN_CONFIG = {
     brand: 'EntrustedMail',
     // Shown in Help. Raise it with every change, together with VERSION in launchevent.js and the ?v= numbers.
-    version: '3.17.0 (beta)',
+    version: '3.18.0 (beta)',
     // Delivery methods to offer, in order: 'portal', 'easy', 'tls'.
     methods: ['portal', 'easy', 'tls'],
     // Shows the welcome notice once per person. Change the value to show it again, or use '' for no notice.
