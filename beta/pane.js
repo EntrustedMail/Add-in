@@ -51,6 +51,8 @@
     var countdown;
     // The person's own starting choices, or null. Kept in their mailbox (roaming settings).
     var defaults = null;
+    // What the customer's admin set in the portal (lookup.js), or null when not known.
+    var admin = null;
 
     function emptyState() { return { method: '', days: '', receipt: '', notify: '' }; }
     function copy(s) { return { method: s.method, days: s.days, receipt: s.receipt, notify: s.notify }; }
@@ -184,10 +186,14 @@
         el('methodGroup').disabled = sending;
         el('turnOff').hidden = sending || (!choice && !on);
         // Always shown, so people know they exist; greyed out when the method cannot use them.
-        setRow('rowDays', 'days', choice && choice.portalOptions);
+        setRow('rowDays', 'days', choice && choice.portalOptions && el('days').options.length > 1);
         setRow('rowReceipt', 'receipt', choice && choice.portalOptions);
         setRow('rowNotify', 'notify', choice);
         el('optionsHint').hidden = !!(choice && choice.portalOptions);
+        el('daysHint').hidden = !admin || !admin.sender;
+        el('daysHint').textContent = !admin || !admin.sender ? ''
+            : el('days').options.length > 1 ? 'Your company allows ' + allowedRange() + '.'
+            : 'Your company sets when messages expire.';
         el('optionsHint').textContent = choice
             ? 'Expiration and opened notices work only with ' + portalMethodNames() + '.'
             : 'Pick a method first, then set these.';
@@ -282,13 +288,60 @@
         return label;
     }
 
+    // The portal shortens anything above its own period, so longer choices are not offered.
+    function allowedDays() {
+        if (!admin || !admin.sender) { return EXPIRY_DAYS; }
+        if (admin.sender === 'off') { return []; }
+        return EXPIRY_DAYS.filter(function (d) {
+            return (!admin.period || +d <= admin.period) && (!admin.min || +d >= admin.min);
+        });
+    }
+
+    function allowedRange() {
+        var allowed = allowedDays();
+        var first = allowed[0], last = allowed[allowed.length - 1];
+        return first === last ? dayCount(first) : first + ' to ' + dayCount(last);
+    }
+
+    function fillDays() {
+        var allowed = allowedDays(), i;
+        el('days').textContent = '';
+        addOption('', admin && admin.period ? 'Portal default (' + dayCount(String(admin.period)) + ')' : 'Portal default');
+        for (i = 0; i < allowed.length; i++) { addOption(allowed[i], 'After ' + dayCount(allowed[i])); }
+    }
+
+    // The portal would change a value that is not allowed. Change it here too, so the pane shows what will happen.
+    function fitDays(state) {
+        var allowed = allowedDays();
+        if (!state || !state.days || !admin || !admin.sender || allowed.indexOf(state.days) >= 0) { return state; }
+        state = copy(state);
+        state.days = allowed.length && admin.min && +state.days < admin.min ? allowed[0] : '';
+        return state;
+    }
+
+    function useAdminSettings(settings) {
+        var before = wanted.days;
+        admin = settings;
+        fillDays();
+        defaults = fitDays(defaults);
+        wanted = fitDays(wanted);
+        showPromptSwitch();
+        if (wanted.method && wanted.days !== before) { save(); } else { render(); }
+    }
+
+    // The admin can decide for everyone. launchevent.js follows the same rule.
+    function showPromptSwitch() {
+        var forced = admin && (admin.prompt === 'on' || admin.prompt === 'off');
+        el('prompt').disabled = !!forced;
+        el('rowPrompt').className = 'row' + (forced ? ' disabled' : '');
+        el('prompt').checked = forced ? admin.prompt === 'on' : Office.context.roamingSettings && Office.context.roamingSettings.get('sendPrompt') !== 'off';
+        el('promptHint').hidden = !forced || el('rowPrompt').hidden;
+    }
+
     function build() {
         var i;
         for (i = 0; i < config.methods.length; i++) { addMethod(config.methods[i]); }
-        addOption('', 'Portal default');
-        for (i = 0; i < EXPIRY_DAYS.length; i++) {
-            addOption(EXPIRY_DAYS[i], 'After ' + dayCount(EXPIRY_DAYS[i]));
-        }
+        fillDays();
         el('days').onchange = function () { wanted.days = this.value; save(); };
         el('receipt').onchange = function () { wanted.receipt = this.checked ? 'Y' : 'N'; save(); };
         el('notify').onchange = function () { wanted.notify = this.checked ? 'Y' : 'N'; save(); };
@@ -301,7 +354,6 @@
         // Only the version of the add-in that watches Send (launchevent.js) opens the pane with ?prompt=1.
         if (/[?&]prompt=1/.test(window.location.search) && Office.context.roamingSettings) {
             el('rowPrompt').hidden = false;
-            el('prompt').checked = Office.context.roamingSettings.get('sendPrompt') !== 'off';
             el('prompt').onchange = function () { keepSetting('sendPrompt', this.checked ? 'on' : 'off'); };
         }
     }
@@ -546,11 +598,19 @@
             el('notice').hidden = true;
             el('app').hidden = false;
             defaults = readDefaults();
+            admin = window.ADMIN_SETTINGS.kept();
+            fillDays();
+            defaults = fitDays(defaults);
+            showPromptSwitch();
             if (!saved.method && defaults) { wanted = copy(defaults); save(); }
             else { render(); }
             showUpgradeNotice();
             focusMethods();
             watchForSend();
+            window.ADMIN_SETTINGS.refresh(config.lookup, function (settings) {
+                // Nothing may change the headers while Outlook is sending. The new answer is kept for next time.
+                if (!sending) { useAdminSettings(settings); }
+            });
         });
     }
 
