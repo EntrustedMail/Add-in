@@ -10,14 +10,13 @@
 	<!-- IMPORTANT! Id must be unique for your add-in, if you reuse this manifest ensure that you change this id to a new GUID. -->
 	<Id>ef0460b7-1865-408a-bbd2-c45bd5016855</Id>
 	<!--Version. Updates from the store only get triggered if there is a version change. -->
-	<Version>3.3.0.0</Version>
+	<Version>3.4.0.0</Version>
 	<ProviderName>EntrustedMail</ProviderName>
 	<DefaultLocale>en-US</DefaultLocale>
 	<!-- The display name of your add-in. Used on the store and various places of the Office UI such as the add-ins dialog. -->
 	<DisplayName DefaultValue="Encryption (beta)" />
 	<Description DefaultValue="Message Encryption Add-in"/>
 	<IconUrl DefaultValue="https://add-in.entrustedmail.com/beta/Icon64.png"/>
-	<SupportUrl DefaultValue="https://caredesk.entrustedmail.com" />
 	<!-- Domains that will be allowed when navigating. For example, if you use ShowTaskpane and then have an href link, navigation will only be allowed if the domain is on this list. -->
 	<AppDomains>
 		<AppDomain>https://add-in.entrustedmail.com</AppDomain>
