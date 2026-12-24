@@ -5,7 +5,7 @@
     <meta http-equiv="X-UA-Compatible" content="IE=Edge" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>EntrustedMail Encryption</title>
-    <link rel="stylesheet" href="pane.css?v=3.11.0" />
+    <link rel="stylesheet" href="pane.css?v=3.12.0" />
     <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
 </head>
 <body>
@@ -54,6 +54,10 @@
             </dl>
         </div>
         <button type="button" class="back" id="helpBack">Back to my message</button>
+        <p class="legal" id="legal" hidden>
+            <a class="link" id="privacyLink" target="_blank" rel="noopener">Privacy policy</a>
+            <a class="link" id="termsLink" target="_blank" rel="noopener">Service agreement</a>
+        </p>
     </section>
 
     <div id="home">
@@ -71,9 +75,18 @@
     </section>
     <main id="app" hidden>
         <section class="upgrade" id="upgrade" aria-labelledby="upgradeTitle" hidden>
-            <h2 id="upgradeTitle">Your encryption add-in has been upgraded</h2>
-            <p>It has a new look and fewer steps. Pick a method below and it is saved to your message right away. Your emails are encrypted the same way as before.</p>
+            <h2 id="upgradeTitle">Welcome to the new encryption panel</h2>
+            <p>Pick a method below and your message is encrypted when you send it. You can also:</p>
+            <ul>
+                <li>Choose when the message expires.</li>
+                <li>Get an email when it's opened.</li>
+                <li>Save your usual choices as your default.</li>
+                <li id="welcomeSend" hidden>Send from this panel, with 10 seconds to undo.</li>
+                <li id="welcomePrompt" hidden>Get a reminder when a message is going outside your company without encryption.</li>
+            </ul>
+            <p>If you used the older version, your emails are encrypted the same way as before.</p>
             <button type="button" id="upgradeOk">Got it</button>
+            <button type="button" class="link" id="upgradeHelp">See how it works</button>
         </section>
         <section class="status off" id="status" role="status" aria-live="polite">
             <span class="status-icon" aria-hidden="true">
@@ -135,7 +148,7 @@
     <p class="notice" id="notice">Loading&hellip;</p>
     </div>
 
-    <script src="config.js?v=3.11.0"></script>
-    <script src="pane.js?v=3.11.0"></script>
+    <script src="config.js?v=3.12.0"></script>
+    <script src="pane.js?v=3.12.0"></script>
 </body>
 </html>
