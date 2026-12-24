@@ -135,8 +135,14 @@
             if (changedWhileBusy) { save(); return; }
             saved = read ? stateFrom(headers) : null;
             failed = !ok || !read || !sameHeaders(target, headers);
+            if (saved && saved.method) { removeReminder(); }
             render();
         });
+    }
+
+    // The bar that launchevent.js puts on an unencrypted message.
+    function removeReminder() {
+        try { Office.context.mailbox.item.notificationMessages.removeAsync('notEncrypted'); } catch (e) { /* there is no bar */ }
     }
 
     function render() {

@@ -31,21 +31,6 @@ function onMessageSendHandler(event) {
             if (waiting === 0) { decide(); }
         };
     }
-    function domain(address) { return String(address || '').split('@').pop().toLowerCase(); }
-
-    function outsiders(list) {
-        var own = domain(Office.context.mailbox.userProfile.emailAddress);
-        var found = [], i, r;
-        for (i = 0; i < list.length; i++) {
-            r = list[i];
-            // 'user' and 'distributionList' are people and lists in the sender's own organization.
-            if (domain(r.emailAddress) !== own && r.recipientType !== 'user' && r.recipientType !== 'distributionList') {
-                found.push(r.emailAddress || r.displayName);
-            }
-        }
-        return found;
-    }
-
     function addList(list) {
         recipients = recipients.concat(list);
         listsRead += 1;
@@ -98,10 +83,84 @@ function onMessageSendHandler(event) {
     }
 }
 
-// Does nothing by itself. Starting the add-in when a message is opened loads its files, so Send is quicker.
-function onNewMessageComposeHandler(event) {
-    event.completed();
+function addressDomain(address) { return String(address || '').split('@').pop().toLowerCase(); }
+
+function outsiders(list) {
+    var own = addressDomain(Office.context.mailbox.userProfile.emailAddress);
+    var found = [], i, r;
+    for (i = 0; i < list.length; i++) {
+        r = list[i];
+        // 'user' and 'distributionList' are people and lists in the sender's own organization.
+        if (addressDomain(r.emailAddress) !== own && r.recipientType !== 'user' && r.recipientType !== 'distributionList') {
+            found.push(r.emailAddress || r.displayName);
+        }
+    }
+    return found;
 }
+
+// While the message is being written: shows a bar on it when it goes outside the company without encryption.
+// Only a reminder. If anything can't be checked it leaves the bar as it is, because onMessageSendHandler still asks.
+function updateReminder(event) {
+    'use strict';
+    var item = Office.context.mailbox.item;
+    var finished = false;
+    var recipients = [];
+    var encrypted = false;
+    var waiting = 4;
+    var timer = setTimeout(finish, 10000);
+
+    function finish() {
+        if (finished) { return; }
+        finished = true;
+        clearTimeout(timer);
+        event.completed();
+    }
+    function answered(step) {
+        return function (result) {
+            if (finished) { return; }
+            if (result.status !== Office.AsyncResultStatus.Succeeded) { finish(); return; }
+            try {
+                step(result.value);
+                waiting -= 1;
+                if (waiting === 0) { show(); }
+            } catch (e) { finish(); }
+        };
+    }
+    function addList(list) { recipients = recipients.concat(list); }
+
+    function show() {
+        if (encrypted || !outsiders(recipients).length) {
+            item.notificationMessages.removeAsync('notEncrypted', finish);
+            return;
+        }
+        item.notificationMessages.replaceAsync('notEncrypted', {
+            type: Office.MailboxEnums.ItemNotificationMessageType.InsightMessage,
+            message: 'This message is going outside your company without encryption.',
+            icon: 'icon16',
+            actions: [{
+                actionType: Office.MailboxEnums.ActionType.ShowTaskPane,
+                actionText: 'Choose encryption',
+                commandId: 'msgComposeOpenPaneButton',
+                contextData: '{}'
+            }]
+        }, finish);
+    }
+
+    try {
+        if (Office.context.roamingSettings.get('sendPrompt') === 'off') { finish(); return; }
+        item.internetHeaders.getAsync(['x-encryptmethod'], answered(function (headers) {
+            var name;
+            for (name in headers) { if (headers[name]) { encrypted = true; } }
+        }));
+        item.to.getAsync(answered(addList));
+        item.cc.getAsync(answered(addList));
+        item.bcc.getAsync(answered(addList));
+    } catch (e) { finish(); }
+}
+
+// Replies already have recipients. Starting here also loads the add-in's files early, so Send is quicker.
+function onNewMessageComposeHandler(event) { updateReminder(event); }
+function onMessageRecipientsChangedHandler(event) { updateReminder(event); }
 
 // Phones only: puts the encryption chosen in the pane's phone page on every new message, and says so on the message.
 function onNewPhoneMessageHandler(event) {
@@ -143,3 +202,4 @@ function onNewPhoneMessageHandler(event) {
 Office.actions.associate('onNewPhoneMessageHandler', onNewPhoneMessageHandler);
 Office.actions.associate('onMessageSendHandler', onMessageSendHandler);
 Office.actions.associate('onNewMessageComposeHandler', onNewMessageComposeHandler);
+Office.actions.associate('onMessageRecipientsChangedHandler', onMessageRecipientsChangedHandler);

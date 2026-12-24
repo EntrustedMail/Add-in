@@ -20,8 +20,8 @@ button, select, input { font: inherit; color: inherit; }
 .status-text { flex: 1; min-width: 0; }
 .status-text strong, .status-text span { display: block; }
 .status-text strong { font-size: 15px; font-weight: 600; }
-.status .i-on, .status.on .i-off { display: none; }
-.status.on .i-on { display: block; }
+.status .i-on, .status .i-ask, .status.on .i-off, .status.unsent .i-off { display: none; }
+.status.on .i-on, .status.unsent .i-ask { display: block; }
 .status.unsent { background: #fff4d6; box-shadow: inset 0 0 0 1px #c98a00; }
 .status.unsent .status-icon { background: #c98a00; color: #fff; }
 .status.on { background: #1d5a9c; color: #fff; }
