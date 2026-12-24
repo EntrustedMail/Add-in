@@ -34,7 +34,7 @@
         'X-Portalexpire', 'x-em-psk-expire-period', 'x-readreceipt', 'X-Sendernotify', 'X-Twofactor'];
     var EXPIRY_DAYS = ['1', '2', '3', '4', '5', '6', '7', '10', '15', '20', '25', '30', '45', '60', '90', '120', '180'];
     var TIMEOUT_MS = 15000;
-    var UNDO_SECONDS = 10;
+    var UNDO_SECONDS = 5;
     var HELP_PARTS = 4;
 
     // wanted: what the person picked. saved: what is really on the draft.
