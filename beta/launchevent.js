@@ -74,7 +74,7 @@ function onMessageSendHandler(event) {
         finish({
             allowEvent: false,
             errorMessage: 'Your message has not been sent yet. ' + reason +
-                ' To protect it, click "Choose encryption", pick a method, then press Send again.',
+                ' To protect it, click "Choose encryption", pick a method, then send it.',
             cancelLabel: 'Choose encryption',
             commandId: 'msgComposeOpenPaneButton',
             // Tells the pane why it was opened, so it can say what to do next.
