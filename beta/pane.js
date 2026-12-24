@@ -248,6 +248,14 @@
     }
 
     function addMethod(key) {
+        el('methods').appendChild(methodCard('m-' + key, 'method', METHODS[key].name, METHODS[key].text, function () {
+            wanted.method = key;
+            el('sendHint').textContent = '';
+            save();
+        }));
+    }
+
+    function methodCard(id, group, title, description, onPick) {
         var label = document.createElement('label');
         var input = document.createElement('input');
         var text = document.createElement('span');
@@ -255,17 +263,17 @@
         var about = document.createElement('span');
         label.className = 'method';
         input.type = 'radio';
-        input.name = 'method';
-        input.id = 'm-' + key;
+        input.name = group;
+        input.id = id;
         text.className = 'method-text';
-        name.textContent = METHODS[key].name;
-        about.textContent = METHODS[key].text;
+        name.textContent = title;
+        about.textContent = description;
         text.appendChild(name);
         text.appendChild(about);
         label.appendChild(input);
         label.appendChild(text);
-        input.onchange = function () { wanted.method = key; el('sendHint').textContent = ''; save(); };
-        el('methods').appendChild(label);
+        input.onchange = onPick;
+        return label;
     }
 
     function build() {
@@ -442,6 +450,67 @@
         } catch (e) { /* the pane works without it */ }
     }
 
+    // On a phone the pane opens from a received message, and only sets what launchevent.js puts on new messages.
+    // Kept as finished headers, so that script needs no copy of METHODS.
+    function startPhone() {
+        var settings = Office.context.roamingSettings;
+        var kept = settings && settings.get('phoneHeaders');
+        var i;
+        if (!settings) { stop('Outlook did not load your settings. Close this panel and open it again.'); return; }
+        defaults = readDefaults();
+        addPhoneMethod('', 'Off', 'New messages are not encrypted automatically.');
+        for (i = 0; i < config.methods.length; i++) {
+            addPhoneMethod(config.methods[i], METHODS[config.methods[i]].name, METHODS[config.methods[i]].text);
+        }
+        showPhone(kept ? stateFrom(kept).method : '');
+        el('notice').hidden = true;
+        el('phone').hidden = false;
+    }
+
+    function addPhoneMethod(key, title, description) {
+        el('phoneMethods').appendChild(methodCard('p-' + key, 'phoneMethod', title, description, function () { savePhone(key); }));
+    }
+
+    function savePhone(key) {
+        var settings = Office.context.roamingSettings;
+        var before = settings.get('phoneHeaders');
+        var choice = defaults && defaults.method === key ? copy(defaults) : emptyState();
+        var answered = false;
+        var timer = setTimeout(function () { done(false); }, TIMEOUT_MS);
+        choice.method = key;
+        // The phone can't show the pane afterwards, so the confirmation email is how the sender knows.
+        choice.notify = 'Y';
+        function done(ok) {
+            if (answered) { return; }
+            answered = true;
+            clearTimeout(timer);
+            el('phoneGroup').disabled = false;
+            if (ok) { showPhone(key); return; }
+            if (before) { settings.set('phoneHeaders', before); } else { settings.remove('phoneHeaders'); }
+            showPhone(before ? stateFrom(before).method : '');
+            el('phoneStatus').className = 'status off unsent';
+            el('phoneTitle').textContent = 'Your change was not saved';
+            el('phoneBody').textContent = 'Check your connection, then pick again.';
+        }
+        el('phoneGroup').disabled = true;
+        el('phoneTitle').textContent = 'Saving\u2026';
+        el('phoneBody').textContent = '';
+        if (key) { settings.set('phoneHeaders', headersFor(choice)); } else { settings.remove('phoneHeaders'); }
+        settings.saveAsync(function (result) { done(result.status === Office.AsyncResultStatus.Succeeded); });
+    }
+
+    function showPhone(key) {
+        var keys = [''].concat(config.methods), i, input;
+        for (i = 0; i < keys.length; i++) {
+            input = el('p-' + keys[i]);
+            input.checked = keys[i] === key;
+            input.parentNode.className = 'method' + (input.checked ? ' selected' : '');
+        }
+        el('phoneStatus').className = 'status ' + (key ? 'on' : 'off');
+        el('phoneTitle').textContent = key ? 'Encryption is on for this phone' : 'Encryption is off for this phone';
+        el('phoneBody').textContent = key ? 'New messages go by ' + METHODS[key].name + '.' : 'Pick a method to turn it on.';
+    }
+
     function stop(message) {
         el('notice').textContent = message;
         el('notice').hidden = false;
@@ -450,6 +519,7 @@
     function start() {
         var mailbox = Office.context && Office.context.mailbox;
         var headers = mailbox && mailbox.item && mailbox.item.internetHeaders;
+        if (mailbox && /[?&]phone=1/.test(window.location.search)) { startPhone(); return; }
         if (!mailbox) { stop('Open this from the ribbon of a new message in Outlook.'); return; }
         if (!Office.context.requirements.isSetSupported('Mailbox', '1.8')) {
             stop('This version of Outlook cannot run the add-in, so it cannot encrypt this message. Update Outlook, or use Outlook on the web.');

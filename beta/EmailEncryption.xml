@@ -10,7 +10,7 @@
 	<!-- IMPORTANT! Id must be unique for your add-in, if you reuse this manifest ensure that you change this id to a new GUID. -->
 	<Id>ef0460b7-1865-408a-bbd2-c45bd5016855</Id>
 	<!--Version. Updates from the store only get triggered if there is a version change. -->
-	<Version>3.1.0.0</Version>
+	<Version>3.2.0.0</Version>
 	<ProviderName>EntrustedMail</ProviderName>
 	<DefaultLocale>en-US</DefaultLocale>
 	<!-- The display name of your add-in. Used on the store and various places of the Office UI such as the add-ins dialog. -->
@@ -50,7 +50,8 @@
 	<VersionOverrides xmlns="http://schemas.microsoft.com/office/mailappversionoverrides" xsi:type="VersionOverridesV1_0">
 		<VersionOverrides xmlns="http://schemas.microsoft.com/office/mailappversionoverrides/1.1" xsi:type="VersionOverridesV1_1">
 			<Requirements>
-				<bt:Sets DefaultMinVersion="1.12">
+				<!-- 1.5 is the highest that phones report. Outlook versions below 1.12 skip the send question. -->
+				<bt:Sets DefaultMinVersion="1.5">
 					<bt:Set Name="Mailbox" />
 				</bt:Sets>
 			</Requirements>
@@ -102,6 +103,38 @@
 							<SourceLocation resid="launchPage"/>
 						</ExtensionPoint>
 					</DesktopFormFactor>
+					<!-- Phones can't show a pane while writing. The button is on received messages and opens the phone setting. -->
+					<MobileFormFactor>
+						<FunctionFile resid="functionFile" />
+						<ExtensionPoint xsi:type="MobileMessageReadCommandSurface">
+							<Group id="phoneGroup">
+								<Label resid="phoneButtonLabel" />
+								<Control xsi:type="MobileButton" id="phoneSettingButton">
+									<Label resid="phoneButtonLabel" />
+									<Icon xsi:type="bt:MobileIconList">
+										<bt:Image size="25" scale="1" resid="phone25" />
+										<bt:Image size="25" scale="2" resid="phone50" />
+										<bt:Image size="25" scale="3" resid="phone75" />
+										<bt:Image size="32" scale="1" resid="phone32" />
+										<bt:Image size="32" scale="2" resid="phone64" />
+										<bt:Image size="32" scale="3" resid="phone96" />
+										<bt:Image size="48" scale="1" resid="phone48" />
+										<bt:Image size="48" scale="2" resid="phone96" />
+										<bt:Image size="48" scale="3" resid="phone144" />
+									</Icon>
+									<Action xsi:type="ShowTaskpane">
+										<SourceLocation resid="phonePaneUrl" />
+									</Action>
+								</Control>
+							</Group>
+						</ExtensionPoint>
+						<ExtensionPoint xsi:type="LaunchEvent">
+							<LaunchEvents>
+								<LaunchEvent Type="OnNewMessageCompose" FunctionName="onNewPhoneMessageHandler"/>
+							</LaunchEvents>
+							<SourceLocation resid="launchPage"/>
+						</ExtensionPoint>
+					</MobileFormFactor>
 
 
 				</Host>
@@ -112,11 +145,20 @@
 					<bt:Image id="icon16" DefaultValue="https://add-in.entrustedmail.com/beta/Icon16.png"/>
 					<bt:Image id="icon32" DefaultValue="https://add-in.entrustedmail.com/beta/Icon32.png"/>
 					<bt:Image id="icon80" DefaultValue="https://add-in.entrustedmail.com/beta/Icon80.png"/>
+					<bt:Image id="phone25" DefaultValue="https://add-in.entrustedmail.com/beta/Phone25.png"/>
+					<bt:Image id="phone32" DefaultValue="https://add-in.entrustedmail.com/beta/Phone32.png"/>
+					<bt:Image id="phone48" DefaultValue="https://add-in.entrustedmail.com/beta/Phone48.png"/>
+					<bt:Image id="phone50" DefaultValue="https://add-in.entrustedmail.com/beta/Phone50.png"/>
+					<bt:Image id="phone64" DefaultValue="https://add-in.entrustedmail.com/beta/Phone64.png"/>
+					<bt:Image id="phone75" DefaultValue="https://add-in.entrustedmail.com/beta/Phone75.png"/>
+					<bt:Image id="phone96" DefaultValue="https://add-in.entrustedmail.com/beta/Phone96.png"/>
+					<bt:Image id="phone144" DefaultValue="https://add-in.entrustedmail.com/beta/Phone144.png"/>
 
 				</bt:Images>
 				<bt:Urls>
 					<bt:Url id="functionFile" DefaultValue="https://add-in.entrustedmail.com/beta/FunctionFile.html"/>
 					<bt:Url id="messageComposeTaskPaneUrl"  DefaultValue="https://add-in.entrustedmail.com/beta/MessageRead.html?prompt=1"/>
+					<bt:Url id="phonePaneUrl" DefaultValue="https://add-in.entrustedmail.com/beta/MessageRead.html?phone=1"/>
 					<bt:Url id="launchPage" DefaultValue="https://add-in.entrustedmail.com/beta/launchevent.html"/>
 					<bt:Url id="launchScript" DefaultValue="https://add-in.entrustedmail.com/beta/launchevent.js"/>
 				</bt:Urls>
@@ -125,6 +167,7 @@
 					<bt:String id="customTabLabel"  DefaultValue="My Add-in Tab"/>
 					<bt:String id="paneReadButtonLabel" DefaultValue="Display all properties"/>
 					<bt:String id="paneComposeButtonLabel" DefaultValue="Encryption (beta)"/>
+					<bt:String id="phoneButtonLabel" DefaultValue="Encryption"/>
 					<bt:String id="msgComposeGroup" DefaultValue="EntrustedMail"/>
 					<bt:String id="paneComposeSuperTipTitle" DefaultValue="Encryption (beta)"/>
 				</bt:ShortStrings>

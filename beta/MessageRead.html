@@ -5,7 +5,7 @@
     <meta http-equiv="X-UA-Compatible" content="IE=Edge" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>EntrustedMail Encryption</title>
-    <link rel="stylesheet" href="pane.css?v=3.9.0" />
+    <link rel="stylesheet" href="pane.css?v=3.10.0" />
     <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
 </head>
 <body>
@@ -57,6 +57,18 @@
     </section>
 
     <div id="home">
+    <section class="phone" id="phone" hidden>
+        <h1>Encrypt email from this phone</h1>
+        <p>Outlook can't show this panel while you write on a phone, so choose once here. It then applies to every new message, reply and forward.</p>
+        <section class="status off" id="phoneStatus" role="status">
+            <span class="status-text"><strong id="phoneTitle"></strong><span id="phoneBody"></span></span>
+        </section>
+        <fieldset class="methods" id="phoneGroup">
+            <legend>How should recipients get it?</legend>
+            <div id="phoneMethods"></div>
+        </fieldset>
+        <p class="hint">You get a confirmation email for each encrypted message. Messages you started before you turned this on, or start with Share on an iPhone, are not covered.</p>
+    </section>
     <main id="app" hidden>
         <section class="upgrade" id="upgrade" aria-labelledby="upgradeTitle" hidden>
             <h2 id="upgradeTitle">Your encryption add-in has been upgraded</h2>
@@ -122,7 +134,7 @@
     <p class="notice" id="notice">Loading&hellip;</p>
     </div>
 
-    <script src="config.js?v=3.9.0"></script>
-    <script src="pane.js?v=3.9.0"></script>
+    <script src="config.js?v=3.10.0"></script>
+    <script src="pane.js?v=3.10.0"></script>
 </body>
 </html>
