@@ -71,6 +71,10 @@ legend, h2 { margin: 0 0 8px; padding: 0; font-size: 14px; font-weight: 600; }
 .help-page dd { margin: 0 0 10px; color: #46534f; }
 .back { margin-top: 8px; padding: 7px 16px; border: 0; border-radius: 4px; background: #1d5a9c; color: #fff; font-weight: 600; cursor: pointer; }
 
+.phone { padding: 14px 16px 24px; }
+.phone h1 { margin: 0 0 8px; font-size: 18px; font-weight: 600; }
+.phone p { margin: 0 0 12px; }
+
 .options { margin-top: 18px; padding-top: 16px; border-top: 1px solid #e3e8e6; }
 .row { display: flex; align-items: center; justify-content: space-between; min-height: 40px; }
 label.row { cursor: pointer; }
