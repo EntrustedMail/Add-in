@@ -5,7 +5,7 @@
     <meta http-equiv="X-UA-Compatible" content="IE=Edge" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>EntrustedMail Encryption</title>
-    <link rel="stylesheet" href="pane.css?v=3.16.0" />
+    <link rel="stylesheet" href="pane.css?v=3.17.0" />
     <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
 </head>
 <body>
@@ -67,6 +67,7 @@
             <p class="hint" id="diagHint" role="status"></p>
         </div>
         <button type="button" class="back" id="helpBack">Back to my message</button>
+        <p class="legal" id="learnMore" hidden>This add-in needs an active encryption service from your organization. <a class="link" id="learnMoreLink" target="_blank" rel="noopener">Learn more</a></p>
         <p class="legal" id="legal" hidden>
             <a class="link" id="privacyLink" target="_blank" rel="noopener">Privacy policy</a>
             <a class="link" id="termsLink" target="_blank" rel="noopener">Service agreement</a>
@@ -168,8 +169,9 @@
     <p class="notice" id="notice">Loading&hellip;</p>
     </div>
 
-    <script src="config.js?v=3.16.0"></script>
-    <script src="lookup.js?v=3.16.0"></script>
-    <script src="pane.js?v=3.16.0"></script>
+    <script src="config.js?v=3.17.0"></script>
+    <script src="lookup.js?v=3.17.0"></script>
+    <script src="contentcheck.js?v=3.17.0"></script>
+    <script src="pane.js?v=3.17.0"></script>
 </body>
 </html>
