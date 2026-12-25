@@ -2,7 +2,7 @@
 window.ADDIN_CONFIG = {
     brand: 'EntrustedMail',
     // Shown in Help. Raise it with every change, together with VERSION in launchevent.js and the ?v= numbers.
-    version: '3.18.0 (beta)',
+    version: '3.18.1 (beta)',
     // Delivery methods to offer, in order: 'portal', 'easy', 'tls'.
     methods: ['portal', 'easy', 'tls'],
     // Shows the welcome notice once per person. Change the value to show it again, or use '' for no notice.
@@ -12,7 +12,7 @@ window.ADDIN_CONFIG = {
     privacyUrl: 'https://entrustedmail.com/privacy-policy/',
     termsUrl: 'https://entrustedmail.com/our-service-agreement/',
     // Offers "Don't allow forwarding". Turn it on only once the secure portal acts on the X-Noforward header.
-    noForward: false,
+    noForward: true,
     // Where to read what the customer's admin set in the portal (lookup.js). Without a url nothing is looked up.
     lookup: {
         clientId: '8afc3d4f-1ba0-4a6c-a343-80f06dacfe47',
