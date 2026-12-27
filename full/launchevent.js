@@ -144,8 +144,10 @@ function outsiders(list) {
 
 // Outlook gives the bar no colours or bold, so a circle shows how serious it is:
 // yellow for an outside address, red when the text also looks sensitive.
+// Classic Outlook (the one without a page) draws both circles in gray, so there the words have to do it.
 var YELLOW_DOT = '\uD83D\uDFE1 ';
 var RED_DOT = '\uD83D\uDD34 ';
+if (typeof document === 'undefined') { YELLOW_DOT = ''; RED_DOT = ''; }
 
 // ---- What the text contains ----
 // The same rules as our mail gateway at its "Standard" level, for Social Security and card numbers. The gateway also
@@ -257,7 +259,7 @@ function readText(item, add) {
 
 // Notes what the add-in did on this computer, for the diagnostics report in Help. No addresses and no message content.
 // Classic Outlook on Windows has no storage here, and then nothing is noted.
-var VERSION = '3.18.0';
+var VERSION = '3.18.2';
 function note(text) {
     var list;
     try {
