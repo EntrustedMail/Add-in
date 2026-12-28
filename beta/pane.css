@@ -60,8 +60,11 @@ legend, h2 { margin: 0 0 8px; padding: 0; font-size: 14px; font-weight: 600; }
 .send button:hover { background: #174a81; }
 .send button:disabled { opacity: .6; cursor: default; }
 .send .hint { margin: 6px 0 0; }
-.countdown { display: flex; align-items: center; justify-content: space-between; padding: 8px 8px 8px 12px; border: 1px solid #1d5a9c; border-radius: 6px; background: #eaf2fa; font-weight: 600; }
-.send .countdown button { flex: none; width: auto; margin-left: 12px; padding: 7px 18px; }
+.countdown { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 12px 12px; border: 1px solid #1d5a9c; border-radius: 6px; background: #eaf2fa; font-weight: 600; }
+.countdown span { flex: 0 0 100%; }
+.send .countdown button { flex: 1; width: auto; padding: 7px 10px; }
+.send #undoSend { border: 1px solid #1d5a9c; background: #fff; color: #1d5a9c; }
+.send #undoSend:hover { background: #dbe9f6; }
 
 .link { padding: 4px 0; border: 0; background: none; color: #1d5a9c; text-decoration: underline; cursor: pointer; }
 
@@ -113,6 +116,7 @@ label.row { cursor: pointer; }
 .dark .link, .dark .upgrade button.link { color: #7db8e8; }
 .dark .upgrade { border-color: #7db8e8; background: #1b3247; }
 .dark .countdown { border-color: #7db8e8; background: #1b3247; }
+.dark .send #undoSend { border-color: #7db8e8; background: none; color: #7db8e8; }
 .dark .status { background: #2b3230; }
 .dark .status-icon { background: #3d4744; color: #dbe5e1; }
 .dark .status.on { background: #1d5a9c; }
