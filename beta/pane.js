@@ -49,6 +49,7 @@
     // True from pressing Send in the pane until Outlook sends, or the person selects Undo.
     var sending = false;
     var countdown;
+    var startedAt;
     // The person's own starting choices, or null. Kept in their mailbox (roaming settings).
     var defaults = null;
     // What the message looks like it contains, in words, or ''. Never the text itself.
@@ -384,6 +385,7 @@
         el('retry').onclick = save;
         el('sendNow').onclick = sendNow;
         el('undoSend').onclick = undoSend;
+        el('skipWait').onclick = skipWait;
         el('turnOff').onclick = function () { wanted = emptyState(); save(); };
         el('saveDefault').onclick = function () { defaults = copy(wanted); keepSetting('defaults', defaults); render(); };
         el('clearDefault').onclick = function () { defaults = null; keepSetting('defaults', null); render(); };
@@ -428,7 +430,8 @@
         var end;
         if (sending) { return; }
         sending = true;
-        end = new Date().getTime() + UNDO_SECONDS * 1000;
+        startedAt = new Date().getTime();
+        end = startedAt + UNDO_SECONDS * 1000;
         el('sendHint').textContent = 'Keep this pane open until the message is sent.';
         el('sendNow').hidden = true;
         el('countdown').hidden = false;
@@ -449,7 +452,17 @@
         el('sendNow').hidden = false;
     }
 
+    // The second click of a double-click on the send button can land on Undo or Send now. That is not a choice.
+    function tooSoon() { return new Date().getTime() - startedAt < 600; }
+
+    function skipWait() {
+        if (tooSoon()) { return; }
+        endCountdown();
+        sendInOutlook();
+    }
+
     function undoSend() {
+        if (tooSoon()) { return; }
         endCountdown();
         sending = false;
         el('sendHint').textContent = 'Not sent. You can keep editing your message.';

@@ -259,7 +259,7 @@ function readText(item, add) {
 
 // Notes what the add-in did on this computer, for the diagnostics report in Help. No addresses and no message content.
 // Classic Outlook on Windows has no storage here, and then nothing is noted.
-var VERSION = '3.18.2';
+var VERSION = '3.19.0';
 function note(text) {
     var list;
     try {
