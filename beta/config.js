@@ -2,7 +2,7 @@
 window.ADDIN_CONFIG = {
     brand: 'EntrustedMail',
     // Shown in Help. Raise it with every change, together with VERSION in launchevent.js and the ?v= numbers.
-    version: '3.19.2 (beta)',
+    version: '3.20.0 (beta)',
     // Delivery methods to offer, in order: 'portal', 'easy', 'tls'.
     methods: ['portal', 'easy', 'tls'],
     // Shows the welcome notice once per person. Change the value to show it again, or use '' for no notice.
@@ -19,5 +19,9 @@ window.ADDIN_CONFIG = {
         tenant: '9b18bc28-0df7-4445-91f8-1f83d39e61fe',
         scope: 'api://8afc3d4f-1ba0-4a6c-a343-80f06dacfe47/Settings.Read',
         url: ''
-    }
+    },
+    // Where to ask which of the customer's policies a message matches (policycheck.js). Without a url nothing is sent, and
+    // none of the content warnings are shown (the fixed rules are off, see FIXED_RULES).
+    // onlySubject: while we test against the test portal, only messages whose subject starts with these words are sent there.
+    draftCheck: { url: 'https://access2-api.stage1.encrypt01.com/api/addin/draft-check', onlySubject: 'POLICY TEST' }
 };

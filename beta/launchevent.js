@@ -9,6 +9,10 @@ function onMessageSendHandler(event) {
     var recipients = [];
     var text = [];
     var waiting = 6;
+    var policies = policiesOn();
+    var files = [];
+    var sender = '';
+    var kept = null;
     var listsRead = 0;
     var headersRead = false;
     var encrypted = false;
@@ -41,7 +45,9 @@ function onMessageSendHandler(event) {
         // Nobody outside the company: no need to wait for the rest.
         if (listsRead === 3 && !outsiders(recipients).length) { allow(); }
     }
-    function addText(value) { text.push(value); }
+    function willBeProtected() {
+        return !!kept && !!kept.action && new Date().getTime() - kept.at < 600000 && text.length === 2 && kept.print === window.POLICY_CHECK.fingerprint(sender, text[0], text[1], files);
+    }
 
     function decide() {
         var found;
@@ -49,6 +55,8 @@ function onMessageSendHandler(event) {
         try {
             if (inactive) { decideInactive(); return; }
             found = outsiders(recipients);
+            // The gateway will protect it, and the bar said so. Only when nothing changed since that answer.
+            if (found.length && willBeProtected()) { allow(); return; }
             if (found.length) { ask(found); } else if (listsRead === 3) { allow(); } else { askUnknown(); }
         } catch (e) { askUnknown(); }
     }
@@ -106,7 +114,15 @@ function onMessageSendHandler(event) {
         item.to.getAsync(answered(addList));
         item.cc.getAsync(answered(addList));
         item.bcc.getAsync(answered(addList));
-        readText(item, answered(addText));
+        if (policies) {
+            waiting += 3;
+            item.from.getAsync(answered(function (value) { sender = value.emailAddress; }));
+            item.getAttachmentsAsync(answered(function (list) { files = list; }));
+            item.sessionData.getAsync('policyCheck', answered(function (value) { kept = JSON.parse(value); }));
+        }
+        // The subject first, then the body: willBeProtected() needs them in that order.
+        item.subject.getAsync(answered(function (value) { text[0] = value || ''; }));
+        item.body.getAsync('text', answered(function (value) { text[1] = value || ''; }));
     } catch (e) {
         askUnknown();
     }
@@ -242,6 +258,10 @@ function findKeyword(text) {
 // contentcheck.js.
 var FIXED_RULES = false;
 
+// True when the customer's own policies are asked for (policycheck.js).
+// Classic Outlook loads only this file, so there it is always false.
+function policiesOn() { return typeof window !== 'undefined' && !!window.POLICY_CHECK && window.POLICY_CHECK.on(); }
+
 // The names of what was found, never the numbers themselves.
 function findSensitive(text) {
     var found = [], keyword;
@@ -264,7 +284,7 @@ function readText(item, add) {
 
 // Notes what the add-in did on this computer, for the diagnostics report in Help. No addresses and no message content.
 // Classic Outlook on Windows has no storage here, and then nothing is noted.
-var VERSION = '3.19.2';
+var VERSION = '3.20.0';
 function note(text) {
     var list;
     try {
@@ -332,6 +352,7 @@ function updateReminder(why, done) {
         }
         if (!inactive) { content = describeFound(findSensitive(text.join('\n'))); }
         if (inactive) { message = 'Encryption is not available: your company\'s service is not active. Ask your IT team.'; }
+        if (!inactive && policiesOn() && window.POLICY_CHECK.sentence()) { message = window.POLICY_CHECK.sentence(); action = 'See details'; }
         if (content) { message = RED_DOT + 'This looks like it contains ' + content + '. Encrypt it?'; }
         item.notificationMessages.replaceAsync('notEncrypted', {
             type: Office.MailboxEnums.ItemNotificationMessageType.InsightMessage,
@@ -376,6 +397,11 @@ function watchMessage() {
     if (typeof document === 'undefined') { return; }
     watching += 1;
     mine = watching;
+    if (policiesOn()) {
+        window.POLICY_CHECK.watch(item, function (people) { return !serviceIsOff() && !reminderIsOff() && outsiders(people).length > 0; },
+            // Outlook stops this page about five minutes after the event. Ends before that, so the bar can still be set right.
+            function () { updateReminder('policies', function () { }); }, 270000);
+    }
 
     function look() {
         var people = [];
