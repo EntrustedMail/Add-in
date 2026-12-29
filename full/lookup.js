@@ -36,16 +36,34 @@
     }
 
     // done(token), or done() if Outlook can't give one without asking the person. The pane never asks.
+    var app = null;
+    var asking = [];
+    // Several can ask at once: Outlook is asked once, and all get the same answer. No answer in time counts as none.
     function getToken(lookup, done) {
+        var timer;
+        function answer(token) {
+            var all = asking;
+            clearTimeout(timer);
+            asking = [];
+            while (all.length) { all.shift()(token); }
+        }
+        asking.push(done);
+        if (asking.length > 1) { return; }
+        timer = setTimeout(answer, GIVE_UP_MS);
+        try { askToken(lookup, answer); } catch (e) { answer(); }
+    }
+    function askToken(lookup, done) {
+        function silently() {
+            app.acquireTokenSilent({ scopes: [lookup.scope] }).then(function (result) { done(result.accessToken); }, function () { done(); });
+        }
         if (!Office.context.requirements.isSetSupported('NestedAppAuth', '1.1')) { done(); return; }
+        if (app) { silently(); return; }
         loadScript('lib/msal-browser-5.32.0.min.js', function (ok) {
             if (!ok || !window.msal) { done(); return; }
             window.msal.createNestablePublicClientApplication({
                 auth: { clientId: lookup.clientId, authority: 'https://login.microsoftonline.com/' + lookup.tenant },
                 cache: { cacheLocation: 'localStorage' }
-            }).then(function (app) {
-                return app.acquireTokenSilent({ scopes: [lookup.scope] });
-            }).then(function (result) { done(result.accessToken); }, function () { done(); });
+            }).then(function (made) { app = made; silently(); }, function () { done(); });
         });
     }
 
@@ -67,6 +85,7 @@
     }
 
     window.ADMIN_SETTINGS = {
+        getToken: getToken,
         // The last answer, or null.
         kept: function () {
             var settings = Office.context.roamingSettings;

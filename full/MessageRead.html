@@ -5,7 +5,7 @@
     <meta http-equiv="X-UA-Compatible" content="IE=Edge" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>EntrustedMail Encryption</title>
-    <link rel="stylesheet" href="pane.css?v=3.19.2" />
+    <link rel="stylesheet" href="pane.css?v=3.20.1" />
     <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
 </head>
 <body>
@@ -53,7 +53,9 @@
                 <dt>Outlook could not save my change. What now?</dt>
                 <dd>Select "Try again". Don't send until the pane says "Encryption is on".</dd>
                 <dt>What does the yellow circle mean?</dt>
-                <dd>The message is going outside your company without encryption. It goes away when you turn on encryption.</dd>
+                <dd id="colorsText">The message is going outside your company without encryption. It goes away when you turn on encryption.</dd>
+                <dt id="whyTitle" hidden></dt>
+                <dd id="whyText" hidden></dd>
                 <dt>Who can help me?</dt>
                 <dd>Ask your company's email administrator or IT support.</dd>
             </dl>
@@ -170,9 +172,10 @@
     <p class="notice" id="notice">Loading&hellip;</p>
     </div>
 
-    <script src="config.js?v=3.19.2"></script>
-    <script src="lookup.js?v=3.19.2"></script>
-    <script src="contentcheck.js?v=3.19.2"></script>
-    <script src="pane.js?v=3.19.2"></script>
+    <script src="config.js?v=3.20.1"></script>
+    <script src="lookup.js?v=3.20.1"></script>
+    <script src="contentcheck.js?v=3.20.1"></script>
+    <script src="policycheck.js?v=3.20.1"></script>
+    <script src="pane.js?v=3.20.1"></script>
 </body>
 </html>
