@@ -5,7 +5,7 @@
     <meta http-equiv="X-UA-Compatible" content="IE=Edge" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>EntrustedMail Encryption</title>
-    <link rel="stylesheet" href="pane.css?v=3.19.1" />
+    <link rel="stylesheet" href="pane.css?v=3.19.2" />
     <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
 </head>
 <body>
@@ -52,10 +52,8 @@
                 <dd>Select "Turn off encryption", then send. Your company's own rules may still encrypt some messages.</dd>
                 <dt>Outlook could not save my change. What now?</dt>
                 <dd>Select "Try again". Don't send until the pane says "Encryption is on".</dd>
-                <dt>What do the yellow and red circles mean?</dt>
-                <dd>Yellow: the message is going outside your company without encryption. Red: it also looks like it contains something sensitive. Both go away when you turn on encryption.</dd>
-                <dt>Why does Outlook say my message looks sensitive?</dt>
-                <dd>While you write, the add-in looks for Social Security numbers, card numbers and certain words. This happens inside Outlook, and your text isn't sent anywhere. Attachments and pictures aren't checked, so no warning doesn't mean the message is safe.</dd>
+                <dt>What does the yellow circle mean?</dt>
+                <dd>The message is going outside your company without encryption. It goes away when you turn on encryption.</dd>
                 <dt>Who can help me?</dt>
                 <dd>Ask your company's email administrator or IT support.</dd>
             </dl>
@@ -161,7 +159,7 @@
                 <button type="button" class="link" id="saveDefault" title="Start every new message with these choices when you open this panel">Save as my default</button>
                 <button type="button" class="link" id="clearDefault" title="Stop setting these choices on new messages">Remove my default</button>
             </div>
-            <label class="row" id="rowPrompt" title="Shows the yellow and red warnings, and asks you once before an unprotected message leaves your company" hidden>
+            <label class="row" id="rowPrompt" title="Shows the yellow warning, and asks you once before an unprotected message leaves your company" hidden>
                 <span>Ask me before I send outside my company without encryption</span>
                 <input type="checkbox" class="switch" id="prompt" />
             </label>
@@ -172,9 +170,9 @@
     <p class="notice" id="notice">Loading&hellip;</p>
     </div>
 
-    <script src="config.js?v=3.19.1"></script>
-    <script src="lookup.js?v=3.19.1"></script>
-    <script src="contentcheck.js?v=3.19.1"></script>
-    <script src="pane.js?v=3.19.1"></script>
+    <script src="config.js?v=3.19.2"></script>
+    <script src="lookup.js?v=3.19.2"></script>
+    <script src="contentcheck.js?v=3.19.2"></script>
+    <script src="pane.js?v=3.19.2"></script>
 </body>
 </html>

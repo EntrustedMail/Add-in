@@ -87,9 +87,14 @@ function findKeyword(text) {
     return '';
 }
 
+// Off since 29 Dec 2026: warnings come back when they can follow each customer's own policies. The same switch is in
+// launchevent.js.
+var FIXED_RULES = false;
+
 // The names of what was found, never the numbers themselves.
 function findSensitive(text) {
     var found = [], keyword;
+    if (!FIXED_RULES) { return found; }
     try {
         text = String(text).substring(0, 300000).replace(/[\u00a0\u2007\u202f]/g, ' ').replace(/[\u2010-\u2015\u2212]/g, '-');
         if (hasSsn(text)) { found.push('a Social Security number'); }
