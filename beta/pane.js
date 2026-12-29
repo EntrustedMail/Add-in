@@ -799,7 +799,8 @@
         });
     }
 
-    if (window.POLICY_CHECK.on()) {
+    // Not while only test messages are checked: for everybody else nothing is sent.
+    if (window.POLICY_CHECK.on() && !config.draftCheck.onlySubject) {
         el('whyTitle').hidden = el('whyText').hidden = false;
         el('whyTitle').textContent = 'How does Outlook know my message will be encrypted?';
         el('whyText').textContent = 'When you pause while writing to someone outside your company, the add-in sends the subject, text and attachments over an encrypted connection to ' + config.brand + ' and checks them against your company\u2019s own policies. They aren\u2019t stored. Files that are only links, and files over 10 MB, aren\u2019t checked here. Every message is checked again after you send it.';

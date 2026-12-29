@@ -54,6 +54,9 @@
     var defaults = null;
     // What the message looks like it contains, in words, or ''. Never the text itself.
     var sensitive = '';
+    // What the customer's own policies will do with this message (policycheck.js), as a sentence, or ''.
+    var policy = '';
+    var policyChecking = false;
     // True when somebody outside the company is among the recipients.
     var outside = false;
     // What the customer's admin set in the portal (lookup.js), or null when not known.
@@ -172,6 +175,8 @@
         }
 
         status.className = 'status ' + (on && !busy && !failed && !inactive ? 'on' : inactive || ((fromSend || sensitive || outside) && !choice && !failed) ? 'off unsent' : 'off');
+        // The gateway protects it, so there is nothing to warn about.
+        if (policy && !on && !choice && !busy && !failed && !inactive) { status.className = 'status on'; }
         if (sensitive && !on && !choice && !busy && !failed && !inactive) { status.className = 'status off unsent alert'; }
         status.title = statusTip(status.className);
         // Points at the methods for as long as nothing is picked.
@@ -186,11 +191,14 @@
                 (on ? ' This message may not be encrypted if you send it.' : ''));
         } else if (on) {
             setStatus('Encryption is on', 'Sending by ' + METHODS[saved.method].name + '.' + (fromSend ? (canSend() ? ' Your message has not been sent yet.' : ' Now press Send again.') : ''));
+        } else if (policy) {
+            setStatus(window.POLICY_CHECK.action() === 'quarantine' ? 'Will be held for review' : 'Will be encrypted',
+                policy + (fromSend ? ' Your message has not been sent yet.' : '') + ' You can still pick a method below.');
         } else if (fromSend) {
             setStatus('Your message has not been sent', (sensitive ? 'It looks like it contains ' + sensitive + '. ' : '') + (canSend() ? 'Pick a method below, then send it.' : 'Pick a method below, then press Send again.'));
         } else {
             setStatus('No encryption selected', sensitive ? 'Your message looks like it contains ' + sensitive + '. Pick a method to protect it.'
-                : outside ? 'This message is going outside your company. Pick a method to protect it.' : 'Pick a method to turn it on.');
+                : outside ? 'This message is going outside your company. Pick a method to protect it.' + (policyChecking ? ' Still checking your attachment.' : '') : 'Pick a method to turn it on.');
         }
 
         el('error').hidden = !failed;
@@ -276,6 +284,7 @@
     function statusTip(look) {
         if (look.indexOf('alert') >= 0) { return 'Red: the text looks sensitive and the message is not encrypted. What was found is not stored or sent anywhere.'; }
         if (serviceIsOff()) { return ''; }
+        if (policy && !(saved && saved.method)) { return 'Your company\u2019s own policies decide this when you send. The text was checked on our servers and is not stored.'; }
         if (outside && look.indexOf('unsent') >= 0) { return 'Yellow: at least one recipient is outside your company and the message is not encrypted.'; }
         return look.indexOf(' on') >= 0 ? 'Your message is encrypted when you send it.' : '';
     }
@@ -624,7 +633,7 @@
                     item.subject.getAsync(function (subject) {
                         item.body.getAsync('text', function (body) {
                             // A message that stays inside the company needs no warning.
-                            var found = people.length && !isOutside ? '' : describeFound(findSensitive([subject.value || '', body.value || ''].join('\n')));
+                            var found = window.POLICY_CHECK.on() || (people.length && !isOutside) ? '' : describeFound(findSensitive([subject.value || '', body.value || ''].join('\n')));
                             show(found, isOutside);
                         });
                     });
@@ -632,6 +641,16 @@
             } catch (e) { /* this Outlook can't read the text */ }
         }
         look();
+    }
+    // The customer's own policies, once there is an address to ask.
+    function watchPolicies() {
+        window.POLICY_CHECK.watch(Office.context.mailbox.item, function (people) {
+            return !sending && !wanted.method && !serviceIsOff() && !reminderIsOff() && hasOutsider(people);
+        }, function () {
+            policy = window.POLICY_CHECK.sentence();
+            policyChecking = window.POLICY_CHECK.checking();
+            render();
+        }, 0);
     }
     function readRecipients(item, done) {
         var people = [];
@@ -772,6 +791,7 @@
             focusMethods();
             watchForSend();
             watchContent();
+            watchPolicies();
             window.ADMIN_SETTINGS.refresh(config.lookup, function (settings) {
                 // Nothing may change the headers while Outlook is sending. The new answer is kept for next time.
                 if (!sending) { useAdminSettings(settings); }
@@ -779,6 +799,13 @@
         });
     }
 
+    // Not while only test messages are checked: for everybody else nothing is sent.
+    if (window.POLICY_CHECK.on() && !config.draftCheck.onlySubject) {
+        el('whyTitle').hidden = el('whyText').hidden = false;
+        el('whyTitle').textContent = 'How does Outlook know my message will be encrypted?';
+        el('whyText').textContent = 'When you pause while writing to someone outside your company, the add-in sends the subject, text and attachments over an encrypted connection to ' + config.brand + ' and checks them against your company\u2019s own policies. They aren\u2019t stored. Files that are only links, and files over 10 MB, aren\u2019t checked here. Every message is checked again after you send it.';
+        el('colorsText').textContent = 'The message is going outside your company without encryption. It goes away when you turn on encryption or when one of your company\u2019s policies will encrypt the message.';
+    }
     el('brand').textContent = config.brand;
     buildHelp();
     if (config.learnMoreUrl) {
