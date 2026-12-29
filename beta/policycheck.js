@@ -34,6 +34,8 @@
     var textAnswer = null;
     var state = nothing();
     var keptAt = 0;
+    // True when the bar's time for looking is over, so nobody takes its silence for an answer.
+    var ended = false;
 
     function nothing() { return { action: '', matches: [], checking: false, print: '' }; }
 
@@ -163,7 +165,8 @@
     // isOutside(people): true when somebody outside the company gets the message. changed(): the state is different.
     // lastsMs: how long this page may keep looking, or 0 for as long as it is open. At the end nothing is promised any more.
     function watch(item, isOutside, changed, lastsMs) {
-        var mine, started = new Date().getTime(), before = '', sendingText = false;
+        var mine, started = new Date().getTime(), before = '', sendingText = false, checked = false;
+        ended = false;
         if (!url || stopped) { return; }
         run += 1;
         mine = run;
@@ -171,7 +174,13 @@
         function current() { return mine === run && !stopped; }
         function look() {
             if (mine !== run) { return; }
-            if (stopped || (lastsMs && new Date().getTime() - started > lastsMs)) { note(stopped ? 'check is off' : 'watch ended'); show(nothing()); return; }
+            if (stopped || (lastsMs && new Date().getTime() - started > lastsMs)) {
+                note(stopped ? 'check is off' : 'watch ended');
+                ended = !stopped && checked;
+                show(nothing());
+                if (ended) { changed(); }
+                return;
+            }
             try {
                 read(item, function (now) {
                     if (mine !== run) { return; }
@@ -186,10 +195,12 @@
             var textPrint = hash(now.sender + '\n' + now.subject + '\n' + now.text);
             var paused = textPrint === before;
             before = textPrint;
+            checked = false;
             // Nothing leaves Outlook for a message that stays inside the company, or that is already set to be encrypted.
             if (now.encrypted || !isOutside(now.people)) { show(nothing()); return; }
             // While we test: only messages whose subject starts with these words are sent to be checked.
             if (only && now.subject.toUpperCase().indexOf(only) !== 0) { show(nothing()); return; }
+            checked = true;
             // Another sender can have other policies.
             if (files.sender !== now.sender) { files = { sender: now.sender }; textAnswer = null; }
             if (paused && !sendingText && !resting() && (!textAnswer || textAnswer.print !== textPrint)) { checkText(now, textPrint); }
@@ -296,6 +307,7 @@
         sentence: function () { return sentence(state); },
         action: function () { return state.action; },
         checking: function () { return state.checking; },
+        ended: function () { return ended; },
         fingerprint: fingerprint
     };
 }());
