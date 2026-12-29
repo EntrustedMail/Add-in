@@ -24,6 +24,10 @@
     var stopped = false;
     var waitUntil = 0;
     var token = '';
+    // Outlook can be slow with the first sign-in, so one failure isn't the end.
+    var TOKEN_TRIES = 3;
+    var tokenFailures = 0;
+    var noted = '';
     var run = 0;
     // Answers for files, by attachment id. Each file is sent once. Kept in memory only.
     var files = {};
@@ -58,6 +62,18 @@
         return out;
     }
 
+    // For the diagnostics report in Help. No policy names, addresses or message content. The same thing is noted once.
+    function note(text) {
+        var list;
+        if (text === noted) { return; }
+        noted = text;
+        try {
+            list = JSON.parse(localStorage.getItem('emActivity') || '[]');
+            list.push(new Date().toISOString().substring(0, 19) + 'Z ' + window.ADDIN_CONFIG.version + ' policies: ' + text);
+            localStorage.setItem('emActivity', JSON.stringify(list.slice(-30)));
+        } catch (e) { /* no storage */ }
+    }
+
     function resting() { return new Date().getTime() < waitUntil; }
 
     // done(reply), or done(null) when there is no usable answer.
@@ -73,6 +89,7 @@
             }
             request.onload = function () {
                 var reply = null;
+                note('server answered ' + request.status);
                 if (request.status === 401 && again) { finished = true; token = ''; withToken(false); return; }
                 // Not allowed, or not there: asking again won't help.
                 if (request.status === 401 || request.status === 403 || request.status === 404) { stopped = true; }
@@ -81,7 +98,7 @@
                 if (reply && reply.status === 'off') { stopped = true; }
                 finish(reply);
             };
-            request.onerror = request.ontimeout = function () { finish(null); };
+            request.onerror = request.ontimeout = function () { note('no answer from the server'); finish(null); };
             request.open('POST', url);
             request.timeout = giveUp;
             request.setRequestHeader('Authorization', 'Bearer ' + token);
@@ -92,7 +109,16 @@
             if (token) { post(again); return; }
             window.ADMIN_SETTINGS.getToken(window.ADDIN_CONFIG.lookup, function (value) {
                 // Outlook can't say who this is without asking the person. We never ask.
-                if (!value) { stopped = true; done(null); return; }
+                if (!value) {
+                    note('no sign-in from Outlook');
+                    tokenFailures += 1;
+                    if (tokenFailures >= TOKEN_TRIES) { stopped = true; }
+                    waitUntil = new Date().getTime() + REST_MS;
+                    done(null);
+                    return;
+                }
+                note('signed in');
+                tokenFailures = 0;
                 token = value;
                 post(again);
             });
@@ -145,7 +171,7 @@
         function current() { return mine === run && !stopped; }
         function look() {
             if (mine !== run) { return; }
-            if (stopped || (lastsMs && new Date().getTime() - started > lastsMs)) { show(nothing()); return; }
+            if (stopped || (lastsMs && new Date().getTime() - started > lastsMs)) { note(stopped ? 'check is off' : 'watch ended'); show(nothing()); return; }
             try {
                 read(item, function (now) {
                     if (mine !== run) { return; }
@@ -243,6 +269,7 @@
             keptAt = s.action ? new Date().getTime() : 0;
             try { item.sessionData.setAsync('policyCheck', JSON.stringify({ print: s.print, action: s.action, at: keptAt }), function () { }); } catch (e) { /* the question is asked as usual */ }
         }
+        note(lastsMs ? 'watch started (bar)' : 'watch started (panel)');
         look();
     }
 

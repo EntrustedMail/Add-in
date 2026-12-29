@@ -284,13 +284,13 @@ function readText(item, add) {
 
 // Notes what the add-in did on this computer, for the diagnostics report in Help. No addresses and no message content.
 // Classic Outlook on Windows has no storage here, and then nothing is noted.
-var VERSION = '3.20.1';
+var VERSION = '3.20.2';
 function note(text) {
     var list;
     try {
         list = JSON.parse(localStorage.getItem('emActivity') || '[]');
         list.push(new Date().toISOString().substring(0, 19) + 'Z ' + VERSION + ' ' + text);
-        localStorage.setItem('emActivity', JSON.stringify(list.slice(-12)));
+        localStorage.setItem('emActivity', JSON.stringify(list.slice(-30)));
     } catch (e) { /* no storage */ }
 }
 function problem(result) {
