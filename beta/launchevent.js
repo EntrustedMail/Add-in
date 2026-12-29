@@ -284,7 +284,7 @@ function readText(item, add) {
 
 // Notes what the add-in did on this computer, for the diagnostics report in Help. No addresses and no message content.
 // Classic Outlook on Windows has no storage here, and then nothing is noted.
-var VERSION = '3.20.2';
+var VERSION = '3.20.3';
 function note(text) {
     var list;
     try {
@@ -352,6 +352,7 @@ function updateReminder(why, done) {
         }
         if (!inactive) { content = describeFound(findSensitive(text.join('\n'))); }
         if (inactive) { message = 'Encryption is not available: your company\'s service is not active. Ask your IT team.'; }
+        if (!inactive && policiesOn() && window.POLICY_CHECK.ended()) { message += ' Open the panel to check it against your policies.'; }
         if (!inactive && policiesOn() && window.POLICY_CHECK.sentence()) { message = window.POLICY_CHECK.sentence(); action = 'See details'; }
         if (content) { message = RED_DOT + 'This looks like it contains ' + content + '. Encrypt it?'; }
         item.notificationMessages.replaceAsync('notEncrypted', {
