@@ -817,6 +817,10 @@
         el('termsLink').href = config.termsUrl;
         el('legal').hidden = false;
     }
+    if (config.myMessagesUrl) {
+        el('myMessagesLink').href = config.myMessagesUrl;
+        el('myMessages').hidden = false;
+    }
     if (window.Office) { Office.onReady(start); }
     else { stop('Outlook could not load the add-in. Check your connection, then close this pane and open it again.'); }
 }());

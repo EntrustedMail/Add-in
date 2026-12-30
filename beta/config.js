@@ -2,7 +2,7 @@
 window.ADDIN_CONFIG = {
     brand: 'EntrustedMail',
     // Shown in Help. Raise it with every change, together with VERSION in launchevent.js and the ?v= numbers.
-    version: '3.20.3 (beta)',
+    version: '3.20.4 (beta)',
     // Delivery methods to offer, in order: 'portal', 'easy', 'tls'.
     methods: ['portal', 'easy', 'tls'],
     // Shows the welcome notice once per person. Change the value to show it again, or use '' for no notice.
@@ -11,6 +11,9 @@ window.ADDIN_CONFIG = {
     learnMoreUrl: 'https://entrustedmail.com/',
     privacyUrl: 'https://entrustedmail.com/privacy-policy/',
     termsUrl: 'https://entrustedmail.com/our-service-agreement/',
+    // Page where senders see which of their encrypted messages were read. Opens in the browser. Leave it out to hide the link.
+    // Test site only for now. Never add the sender's address to it: the page asks for it.
+    myMessagesUrl: 'https://access2.stage1.encrypt01.com/my-messages',
     // Offers "Don't allow forwarding". Turn it on only once the secure portal acts on the X-Noforward header.
     noForward: true,
     // Where to read what the customer's admin set in the portal (lookup.js). Without a url nothing is looked up.
