@@ -284,7 +284,7 @@ function readText(item, add) {
 
 // Notes what the add-in did on this computer, for the diagnostics report in Help. No addresses and no message content.
 // Classic Outlook on Windows has no storage here, and then nothing is noted.
-var VERSION = '3.20.3';
+var VERSION = '3.21.0';
 function note(text) {
     var list;
     try {
@@ -301,6 +301,14 @@ function problem(result) {
 // While the message is being written: shows a bar on it when it goes outside the company without encryption.
 // Only a reminder. If anything can't be checked it leaves the bar as it is, because onMessageSendHandler still asks.
 // why: what made it look, for the notes. Calls done() once.
+// A bar the person closed doesn't come back until it has something else to say, or the recipients change.
+var BAR_ENDED = 'ended';
+var BAR_OUTSIDE = 'outside';
+var closedBar = '';
+function wasClosed(kind) {
+    // Closing the bar that says more also closes the shorter one.
+    return !!closedBar && (kind === closedBar || (kind === BAR_OUTSIDE && closedBar === BAR_ENDED));
+}
 function updateReminder(why, done) {
     'use strict';
     var item = Office.context.mailbox.item;
@@ -341,6 +349,7 @@ function updateReminder(why, done) {
 
     function show() {
         var content;
+        var kind = BAR_OUTSIDE;
         var message = YELLOW_DOT + 'This message is going outside your company without encryption.';
         var action = 'Choose encryption';
         if (inactive) { action = 'See details'; }
@@ -351,10 +360,11 @@ function updateReminder(why, done) {
             return;
         }
         if (!inactive) { content = describeFound(findSensitive(text.join('\n'))); }
-        if (inactive) { message = 'Encryption is not available: your company\'s service is not active. Ask your IT team.'; }
-        if (!inactive && policiesOn() && window.POLICY_CHECK.ended()) { message += ' Open the panel to check it against your policies.'; }
-        if (!inactive && policiesOn() && window.POLICY_CHECK.sentence()) { message = window.POLICY_CHECK.sentence(); action = 'See details'; }
-        if (content) { message = RED_DOT + 'This looks like it contains ' + content + '. Encrypt it?'; }
+        if (inactive) { message = 'Encryption is not available: your company\'s service is not active. Ask your IT team.'; kind = 'inactive'; }
+        if (!inactive && policiesOn() && window.POLICY_CHECK.ended()) { message += ' Open the panel to check it against your policies.'; kind = BAR_ENDED; }
+        if (!inactive && policiesOn() && window.POLICY_CHECK.sentence()) { message = window.POLICY_CHECK.sentence(); action = 'See details'; kind = message; }
+        if (content) { message = RED_DOT + 'This looks like it contains ' + content + '. Encrypt it?'; kind = message; }
+        if (wasClosed(kind)) { finish('bar stays closed'); return; }
         item.notificationMessages.replaceAsync('notEncrypted', {
             type: Office.MailboxEnums.ItemNotificationMessageType.InsightMessage,
             message: message,
@@ -366,7 +376,7 @@ function updateReminder(why, done) {
                 contextData: '{}'
             }]
         }, function (result) {
-            if (result.status === Office.AsyncResultStatus.Succeeded) { finish('bar shown'); } else { finish('bar ' + problem(result)); }
+            if (result.status === Office.AsyncResultStatus.Succeeded) { keepBar(kind); finish('bar shown'); } else { finish('bar ' + problem(result)); }
         });
     }
 
@@ -384,6 +394,13 @@ function updateReminder(why, done) {
     } catch (e) { finish('check failed'); }
 }
 
+// Remembers which bar is on the message, because the page that hears of its closing can be a new one.
+// A policy's sentence holds a policy name and maybe a file name; it stays with this draft in Outlook.
+function keepBar(kind) {
+    closedBar = '';
+    try { Office.context.mailbox.item.sessionData.setAsync('reminderBar', kind, function () { }); } catch (e) { /* it may come back once */ }
+}
+
 // Outlook has no event for typing, and some versions don't say when an address is typed in either. So this looks at the
 // recipients and the text every three seconds for ten minutes, and again after each change of recipients.
 // It runs after the event is completed, so it can't hold up the message. Where Outlook stops it, the check on Send remains.
@@ -393,6 +410,7 @@ function watchMessage() {
     var item = Office.context.mailbox.item;
     var mine;
     var last = '';
+    var lastPeople = null;
     var looks = 0;
     // Classic Outlook has no page to keep running. It checks on each change of recipients and on Send.
     if (typeof document === 'undefined') { return; }
@@ -414,7 +432,7 @@ function watchMessage() {
         function answered() {
             waiting -= 1;
             // Only who gets it and what kind of thing was found. The text itself is not kept.
-            if (waiting === 0) { compare(people.sort().join(' ') + '|' + findSensitive(text.join('\n')).join()); }
+            if (waiting === 0) { compare(people.sort().join(' '), findSensitive(text.join('\n')).join()); }
         }
         function add(result) {
             var i;
@@ -433,9 +451,13 @@ function watchMessage() {
             readText(item, addText);
         } catch (e) { /* the message is closed */ }
     }
-    function compare(now) {
+    function compare(people, found) {
+        var now = people + '|' + found;
         function next() { setTimeout(look, 3000); }
         if (now === last) { next(); return; }
+        // Somebody else gets it now, so a closed bar may come back.
+        if (lastPeople !== null && people !== lastPeople) { closedBar = ''; }
+        lastPeople = people;
         last = now;
         updateReminder('watch', next);
     }
@@ -447,7 +469,36 @@ function onNewMessageComposeHandler(event) {
     updateReminder('new message', function () { event.completed(); watchMessage(); });
 }
 function onMessageRecipientsChangedHandler(event) {
+    closedBar = '';
     updateReminder('recipients changed', function () { event.completed(); watchMessage(); });
+}
+
+// These three also start the time for looking again, which Outlook limits to about five minutes after an event.
+function onMessageAttachmentsChangedHandler(event) {
+    updateReminder('attachments changed', function () { event.completed(); watchMessage(); });
+}
+// Another sender can have other policies.
+function onMessageFromChangedHandler(event) {
+    updateReminder('sender changed', function () { event.completed(); watchMessage(); });
+}
+function onInfoBarDismissClickedHandler(event) {
+    'use strict';
+    var finished = false;
+    var timer = setTimeout(function () { finish(BAR_ENDED); }, 5000);
+    function finish(kind) {
+        if (finished) { return; }
+        finished = true;
+        clearTimeout(timer);
+        closedBar = kind;
+        note('bar closed');
+        event.completed();
+        watchMessage();
+    }
+    try {
+        Office.context.mailbox.item.sessionData.getAsync('reminderBar', function (result) {
+            if (result.status === Office.AsyncResultStatus.Succeeded && result.value) { finish(result.value); } else { finish(BAR_ENDED); }
+        });
+    } catch (e) { finish(BAR_ENDED); }
 }
 
 // Phones only: puts the encryption chosen in the pane's phone page on every new message, and says so on the message.
@@ -493,3 +544,6 @@ Office.actions.associate('onNewPhoneMessageHandler', onNewPhoneMessageHandler);
 Office.actions.associate('onMessageSendHandler', onMessageSendHandler);
 Office.actions.associate('onNewMessageComposeHandler', onNewMessageComposeHandler);
 Office.actions.associate('onMessageRecipientsChangedHandler', onMessageRecipientsChangedHandler);
+Office.actions.associate('onMessageAttachmentsChangedHandler', onMessageAttachmentsChangedHandler);
+Office.actions.associate('onMessageFromChangedHandler', onMessageFromChangedHandler);
+Office.actions.associate('onInfoBarDismissClickedHandler', onInfoBarDismissClickedHandler);
