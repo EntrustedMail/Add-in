@@ -6,6 +6,7 @@
 (function () {
     'use strict';
 
+    var HIDDEN_MS = 60000;
     var LOOK_MS = 3000;
     // Kept again at least this often, so that the question on Send can tell an old answer from a live one.
     var KEEP_MS = 60000;
@@ -165,16 +166,24 @@
     // isOutside(people): true when somebody outside the company gets the message. changed(): the state is different.
     // lastsMs: how long this page may keep looking, or 0 for as long as it is open. At the end nothing is promised any more.
     function watch(item, isOutside, changed, lastsMs) {
-        var mine, started = new Date().getTime(), before = '', sendingText = false, checked = false;
+        var mine, started = new Date().getTime(), lookedAt = 0, before = '', sendingText = false, checked = false;
         ended = false;
         if (!url || stopped) { return; }
         run += 1;
         mine = run;
 
         function current() { return mine === run && !stopped; }
+        // In a hidden or slow window the browser may wake this page only once a minute. Then the last look in time is the
+        // one to end on: a later one can come after Outlook has closed the page, and the bar would never say that it ended.
+        function isLastLook() {
+            var now = new Date().getTime(), gap = lookedAt ? now - lookedAt : 0;
+            lookedAt = now;
+            if (typeof document !== 'undefined' && document.hidden) { gap = Math.max(gap, HIDDEN_MS); }
+            return now - started + gap > lastsMs;
+        }
         function look() {
             if (mine !== run) { return; }
-            if (stopped || (lastsMs && new Date().getTime() - started > lastsMs)) {
+            if (stopped || (lastsMs && isLastLook())) {
                 note(stopped ? 'check is off' : 'watch ended');
                 ended = !stopped && checked;
                 show(nothing());
