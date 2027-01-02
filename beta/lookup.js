@@ -13,6 +13,12 @@
     }
     function oneOf(value, allowed) { return allowed.indexOf(value) < 0 ? null : value; }
 
+    // Only the methods this add-in knows. An empty list counts as not set: then the pane offers all of them.
+    function methodList(value) {
+        var list = Array.isArray(value) ? ['portal', 'easy', 'tls'].filter(function (key) { return value.indexOf(key) >= 0; }) : [];
+        return list.length ? list : null;
+    }
+
     // null means "not set", and then everything works as it does without this lookup.
     function clean(answer) {
         return {
@@ -23,7 +29,10 @@
             // 'off' means nobody can forward this customer's portal messages.
             forward: oneOf(answer.forward, ['on', 'off']),
             // 'off' means this customer's service is suspended or cancelled.
-            service: oneOf(answer.service, ['on', 'off'])
+            service: oneOf(answer.service, ['on', 'off']),
+            // What this person's policies allow, and the method their company recommends. The gateway has the last word.
+            methods: methodList(answer.methods),
+            method: oneOf(answer.defaultmethod, methodList(answer.methods) || ['portal', 'easy', 'tls'])
         };
     }
 
