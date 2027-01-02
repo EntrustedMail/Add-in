@@ -53,6 +53,7 @@ legend, h2 { margin: 0 0 8px; padding: 0; font-size: 14px; font-weight: 600; }
 .method-text strong, .method-text span { display: block; }
 .method-text strong { font-weight: 600; }
 .method-text span { color: #52605c; font-size: 13px; }
+.method-text .tag { margin-top: 2px; color: #1d5a9c; font-weight: 600; }
 .method.selected { border-color: #1d5a9c; background: #eaf2fa; box-shadow: inset 0 0 0 1px #1d5a9c; }
 
 .send { margin: 12px 0 8px; }
@@ -130,6 +131,7 @@ label.row { cursor: pointer; }
 .dark .method { border-color: #55615d; }
 .dark .method:hover { background: #28302e; }
 .dark .method-text span { color: #b4c1bd; }
+.dark .method-text .tag { color: #7db8e8; }
 .dark .method.selected { border-color: #7db8e8; background: #1b3247; box-shadow: inset 0 0 0 1px #7db8e8; }
 .dark .method input { accent-color: #7db8e8; }
 .dark .switch { background: #1f2423; border-color: #9aa8a3; }

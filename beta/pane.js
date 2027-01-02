@@ -160,9 +160,18 @@
     // The customer's service is suspended or cancelled. Not known counts as active.
     function serviceIsOff() { return !!admin && admin.service === 'off'; }
 
+    // The methods this person's policies allow. Not known, or none that this add-in has: all of them.
+    function offered() {
+        var list = config.methods.filter(function (key) { return !admin || !admin.methods || admin.methods.indexOf(key) >= 0; });
+        return list.length ? list : config.methods;
+    }
+    function isOffered(key) { return offered().indexOf(key) >= 0; }
+
     function render() {
         var on = !!(saved && saved.method);
         var inactive = serviceIsOff();
+        // Left on the draft until the person picks another: taking it off would leave the message unprotected.
+        var notAllowed = !!wanted.method && !isOffered(wanted.method);
         var choice = METHODS[wanted.method];
         var key, input, i;
         var status = el('status');
@@ -172,15 +181,17 @@
             input = el('m-' + key);
             input.checked = wanted.method === key;
             input.parentNode.className = 'method' + (input.checked ? ' selected' : '');
+            input.parentNode.hidden = !isOffered(key);
+            el('tag-' + key).hidden = !admin || admin.method !== key;
         }
 
-        status.className = 'status ' + (on && !busy && !failed && !inactive ? 'on' : inactive || ((fromSend || sensitive || outside) && !choice && !failed) ? 'off unsent' : 'off');
+        status.className = 'status ' + (notAllowed && !busy && !failed && !inactive ? 'off unsent' : on && !busy && !failed && !inactive ? 'on' : inactive || ((fromSend || sensitive || outside) && !choice && !failed) ? 'off unsent' : 'off');
         // The gateway protects it, so there is nothing to warn about.
         if (policy && !on && !choice && !busy && !failed && !inactive) { status.className = 'status on'; }
         if (sensitive && !on && !choice && !busy && !failed && !inactive) { status.className = 'status off unsent alert'; }
         status.title = statusTip(status.className);
         // Points at the methods for as long as nothing is picked.
-        el('methodGroup').className = 'methods' + (choice || on || busy || inactive ? '' : ' choose');
+        el('methodGroup').className = 'methods' + (((choice || on) && !notAllowed) || busy || inactive ? '' : ' choose');
         if (busy) {
             setStatus(choice ? 'Turning on encryption\u2026' : 'Turning off encryption\u2026', 'Wait a moment before you send.');
         } else if (failed) {
@@ -189,6 +200,9 @@
         } else if (inactive) {
             setStatus('Encryption is not available', 'Your company\u2019s ' + config.brand + ' service is not active. Ask your IT team or email administrator.' +
                 (on ? ' This message may not be encrypted if you send it.' : ''));
+        } else if (notAllowed) {
+            setStatus('Pick another method', 'Your company\u2019s policies don\u2019t allow ' + choice.name + ' for you. This draft is still set to it until you pick a method below.' +
+                (fromSend ? ' Your message has not been sent yet.' : ''));
         } else if (on) {
             setStatus('Encryption is on', 'Sending by ' + METHODS[saved.method].name + '.' + (fromSend ? (canSend() ? ' Your message has not been sent yet.' : ' Now press Send again.') : ''));
         } else if (policy) {
@@ -205,7 +219,7 @@
         el('errorText').textContent = 'Outlook could not save your last change to this message.';
 
         // Only when the draft really is set to encrypt.
-        el('sendRow').hidden = !(on && !busy && !failed && !inactive && canSend());
+        el('sendRow').hidden = !(on && !notAllowed && !busy && !failed && !inactive && canSend());
         el('sendNow').disabled = sending;
         // Nothing may change the headers while Outlook is sending.
         el('methodGroup').disabled = sending || inactive;
@@ -248,9 +262,10 @@
         el('defaults').hidden = !Office.context.roamingSettings || serviceIsOff() || !(wanted.method || defaults);
         el('defaultsText').hidden = !defaults;
         el('defaultsText').textContent = !defaults ? ''
+            : !isOffered(defaults.method) ? 'Your default, ' + METHODS[defaults.method].name + ', is not used: your company\u2019s policies don\u2019t allow it for you.'
             : isDefault ? 'These are your defaults. They are set each time you open this pane on a new message.'
             : 'Your default is ' + METHODS[defaults.method].name + (defaults.days ? ', expiring after ' + dayCount(defaults.days) : '') + '.';
-        el('saveDefault').hidden = !wanted.method || isDefault;
+        el('saveDefault').hidden = !wanted.method || isDefault || !isOffered(wanted.method);
         el('clearDefault').hidden = !defaults;
     }
 
@@ -274,9 +289,9 @@
     }
 
     function portalMethodNames() {
-        var names = [], i;
-        for (i = 0; i < config.methods.length; i++) {
-            if (METHODS[config.methods[i]].portalOptions) { names.push(METHODS[config.methods[i]].name); }
+        var names = [], list = offered(), i;
+        for (i = 0; i < list.length; i++) {
+            if (METHODS[list[i]].portalOptions) { names.push(METHODS[list[i]].name); }
         }
         return names.join(' and ') || 'other methods';
     }
@@ -304,12 +319,18 @@
     }
 
     function addMethod(key) {
+        var tag = document.createElement('span');
         el('methods').appendChild(methodCard('m-' + key, 'method', METHODS[key].name, METHODS[key].text, function () {
             wanted.method = key;
             el('sendHint').textContent = '';
             save();
         }));
         el('m-' + key).parentNode.title = METHODS[key].help;
+        tag.id = 'tag-' + key;
+        tag.className = 'tag';
+        tag.hidden = true;
+        tag.textContent = 'Recommended by your company';
+        el('m-' + key).parentNode.lastChild.appendChild(tag);
     }
 
     function methodCard(id, group, title, description, onPick) {
@@ -371,6 +392,7 @@
         defaults = fitDays(defaults);
         wanted = fitDays(wanted);
         showPromptSwitch();
+        fillHelp();
         if (wanted.method && wanted.days !== before) { save(); } else { render(); }
     }
 
@@ -505,10 +527,17 @@
         el('helpMethods').appendChild(dd);
     }
 
+    // Again when the allowed methods are known.
+    function fillHelp() {
+        var list = offered(), i;
+        el('helpMethods').textContent = '';
+        for (i = 0; i < list.length; i++) { addHelp(METHODS[list[i]].name, METHODS[list[i]].help); }
+        el('helpExpires').textContent = 'After this many days the recipient can no longer open the message. This and the opened notice work only with ' + portalMethodNames() + '.';
+    }
+
     function buildHelp() {
         var i;
-        for (i = 0; i < config.methods.length; i++) { addHelp(METHODS[config.methods[i]].name, METHODS[config.methods[i]].help); }
-        el('helpExpires').textContent = 'After this many days the recipient can no longer open the message. This and the opened notice work only with ' + portalMethodNames() + '.';
+        fillHelp();
         el('helpNoForward').hidden = el('helpNoForwardText').hidden = !config.noForward;
         for (i = 1; i <= HELP_PARTS; i++) { el('fold' + i).onclick = foldHelp; }
         el('help').onclick = function () { showHelp(el('helpPage').hidden); };
@@ -564,6 +593,7 @@
             'Saved default: ' + describe(defaults),
             'Reminder: ' + ask(function () { return context.roamingSettings.get('sendPrompt') === 'off' ? 'off' : 'on'; }) +
                 ', set by admin: ' + (admin && admin.prompt || 'no'),
+            'Methods allowed: ' + (admin && admin.methods ? admin.methods.join(', ') : 'not known') + ', recommended: ' + (admin && admin.method || 'none'),
             'Service: ' + (!admin || !admin.service ? 'unknown' : serviceIsOff() ? 'not active' : 'active')
         ];
     }
@@ -599,7 +629,7 @@
 
     // Puts the keyboard on the first method, without picking it.
     function focusMethods() {
-        var first = el('m-' + config.methods[0]);
+        var first = el('m-' + (admin && admin.method && isOffered(admin.method) ? admin.method : offered()[0]));
         if (wanted.method || !first) { return; }
         first.focus();
     }
@@ -699,12 +729,14 @@
     function startPhone() {
         var settings = Office.context.roamingSettings;
         var kept = settings && settings.get('phoneHeaders');
-        var i;
+        var list, i;
         if (!settings) { stop('Outlook did not load your settings. Close this panel and open it again.'); return; }
         defaults = readDefaults();
+        admin = window.ADMIN_SETTINGS.kept();
         addPhoneMethod('', 'Off', 'New messages are not encrypted automatically.');
-        for (i = 0; i < config.methods.length; i++) {
-            addPhoneMethod(config.methods[i], METHODS[config.methods[i]].name, METHODS[config.methods[i]].text);
+        list = offered();
+        for (i = 0; i < list.length; i++) {
+            addPhoneMethod(list[i], METHODS[list[i]].name, METHODS[list[i]].text);
         }
         showPhone(kept ? stateFrom(kept).method : '');
         el('notice').hidden = true;
@@ -744,15 +776,15 @@
     }
 
     function showPhone(key) {
-        var keys = [''].concat(config.methods), i, input;
+        var keys = [''].concat(offered()), notAllowed = !!key && !isOffered(key), i, input;
         for (i = 0; i < keys.length; i++) {
             input = el('p-' + keys[i]);
             input.checked = keys[i] === key;
             input.parentNode.className = 'method' + (input.checked ? ' selected' : '');
         }
-        el('phoneStatus').className = 'status ' + (key ? 'on' : 'off');
-        el('phoneTitle').textContent = key ? 'Encryption is on for this phone' : 'Encryption is off for this phone';
-        el('phoneBody').textContent = key ? 'New messages go by ' + METHODS[key].name + '.' : 'Pick a method to turn it on.';
+        el('phoneStatus').className = 'status ' + (notAllowed ? 'off unsent' : key ? 'on' : 'off');
+        el('phoneTitle').textContent = notAllowed ? 'Pick another method' : key ? 'Encryption is on for this phone' : 'Encryption is off for this phone';
+        el('phoneBody').textContent = notAllowed ? 'Your company\u2019s policies don\u2019t allow ' + METHODS[key].name + ' for you. New messages are still set to it until you pick another.' : key ? 'New messages go by ' + METHODS[key].name + '.' : 'Pick a method to turn it on.';
     }
 
     function stop(message) {
@@ -785,7 +817,8 @@
             fillDays();
             defaults = fitDays(defaults);
             showPromptSwitch();
-            if (!saved.method && defaults && !serviceIsOff()) { wanted = copy(defaults); save(); }
+            fillHelp();
+            if (!saved.method && defaults && isOffered(defaults.method) && !serviceIsOff()) { wanted = copy(defaults); save(); }
             else { render(); }
             showUpgradeNotice();
             focusMethods();
